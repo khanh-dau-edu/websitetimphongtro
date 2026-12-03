@@ -376,5 +376,59 @@
     },
     "status": "ACTIVE",
     "featured": false
+  },
+  {
+    "id": 15,
+    "title": "Phòng Studio Gần ĐH Kiến Trúc Núi Thành",
+    "address": "542 Núi Thành, Hòa Cường Nam, Hải Châu",
+    "district": "Hải Châu",
+    "price": 2900000,
+    "area": 25,
+    "type": "Căn hộ mini",
+    "lat": 16.0332,
+    "lng": 108.2211,
+    "image": "images/s-2.jpg",
+    "images": ["images/s-2.jpg", "images/d-1.jpg", "images/s-5.jpg"],
+    "amenities": ["Điều hòa", "Nóng lạnh", "Máy giặt", "Ban công", "Khóa vân tay", "Giờ giấc tự do"],
+    "verified": true,
+    "landlordName": "Cô Trần Thị Bích",
+    "landlordPhone": "0905234567",
+    "trustScore": 95,
+    "servicePrices": {
+      "electricity": 3500,
+      "water": 15000,
+      "wifi": 50000,
+      "trash": 20000,
+      "parking": 0
+    },
+    "status": "ACTIVE",
+    "featured": true
+  },
+  {
+    "id": 16,
+    "title": "Phòng Trọ Sinh Viên Phan Đăng Lưu DAU",
+    "address": "84 Phan Đăng Lưu, Hòa Cường Bắc, Hải Châu",
+    "district": "Hải Châu",
+    "price": 2200000,
+    "area": 20,
+    "type": "Phòng trọ",
+    "lat": 16.0358,
+    "lng": 108.2202,
+    "image": "images/s-3.jpg",
+    "images": ["images/s-3.jpg", "images/s-5.jpg", "images/s-2.jpg"],
+    "amenities": ["Điều hòa", "Nóng lạnh", "Gác lửng", "Chỗ để xe", "Giờ giấc tự do"],
+    "verified": true,
+    "landlordName": "Chú Lê Văn Cường",
+    "landlordPhone": "0914567890",
+    "trustScore": 92,
+    "servicePrices": {
+      "electricity": 3500,
+      "water": 14000,
+      "wifi": 50000,
+      "trash": 20000,
+      "parking": 0
+    },
+    "status": "ACTIVE",
+    "featured": false
   }
 ]

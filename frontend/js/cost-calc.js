@@ -22,23 +22,22 @@
     var sp = (room && room.servicePrices) || {
       electricity: 3500,
       water: 15000,
-      wifi: 50000,
-      trash: 20000,
-      parking: 0
+      waterUnit: "m3",
+      trash: 0
     };
 
     var kwh = Number(usage.kwh !== undefined ? usage.kwh : 100);
     var waterM3 = Number(usage.waterM3 !== undefined ? usage.waterM3 : 5);
-    var bikes = Number(usage.bikes !== undefined ? usage.bikes : 1);
     var people = Math.max(1, Number(usage.people !== undefined ? usage.people : 2));
 
     var baseRent = Number(room.price) || 0;
     var electricityCost = kwh * (Number(sp.electricity) || 0);
-    var waterCost = waterM3 * (Number(sp.water) || 0);
-    var wifiCost = Number(sp.wifi) || 0;
-    var trashCost = Number(sp.trash) || 0;
-    var parkingCost = bikes * (Number(sp.parking) || 0);
-    var otherServicesCost = wifiCost + trashCost + parkingCost;
+    var isWaterMonthly = sp.waterUnit === "month";
+    var waterCost = isWaterMonthly
+      ? Number(sp.water) || 0
+      : waterM3 * (Number(sp.water) || 0);
+    var trashCost = Math.max(0, Number(sp.trash) || 0);
+    var otherServicesCost = trashCost;
 
     var totalMonthly = baseRent + electricityCost + waterCost + otherServicesCost;
     var perPerson = Math.round(totalMonthly / people);
@@ -52,11 +51,17 @@
           " đ/kWh cao hơn mức phổ biến (≤ 4.000 đ/kWh)"
       );
     }
-    if (Number(sp.water) > THRESHOLDS.WATER_MAX) {
+    if (!isWaterMonthly && Number(sp.water) > THRESHOLDS.WATER_MAX) {
       warnings.push(
         "Giá nước " +
           Number(sp.water).toLocaleString("vi-VN") +
           " đ/m³ cao hơn mức phổ biến (≤ 20.000 đ/m³)"
+      );
+    } else if (isWaterMonthly && Number(sp.water) > 200000) {
+      warnings.push(
+        "Giá nước trọn gói " +
+          Number(sp.water).toLocaleString("vi-VN") +
+          " đ/tháng cao hơn mức phổ biến"
       );
     }
 
@@ -64,9 +69,7 @@
       baseRent: baseRent,
       electricityCost: electricityCost,
       waterCost: waterCost,
-      wifiCost: wifiCost,
       trashCost: trashCost,
-      parkingCost: parkingCost,
       otherServicesCost: otherServicesCost,
       totalMonthly: totalMonthly,
       perPerson: perPerson,
@@ -102,37 +105,26 @@
       "    </div>" +
       '    <div class="slider-group">' +
       '      <div class="slider-label-row">' +
-      '        <span>💧 Nước sinh hoạt (<span id="lblWater">5</span> m³ × ' +
-      fmt(sp.water) +
-      ")</span>" +
+      (sp.waterUnit === "month"
+        ? '        <span>💧 Nước sinh hoạt (Trọn gói hàng tháng)</span>'
+        : '        <span>💧 Nước sinh hoạt (<span id="lblWater">5</span> m³ × ' + fmt(sp.water) + ")</span>") +
       '        <strong id="valWaterCost">0 đ</strong>' +
       "      </div>" +
-      '      <input type="range" id="rangeWater" min="0" max="25" step="1" value="5">' +
+      '      <input type="range" id="rangeWater" min="0" max="25" step="1" value="5" ' +
+      (sp.waterUnit === "month" ? 'style="display:none;"' : "") +
+      ">" +
       "    </div>" +
       '    <div class="slider-group">' +
       '      <div class="slider-label-row">' +
-      '        <span>🛵 Số lượng xe (<span id="lblBikes">1</span> xe × ' +
-      fmt(sp.parking) +
-      ")</span>" +
-      '        <strong id="valBikeCost">0 đ</strong>' +
-      "      </div>" +
-      '      <input type="range" id="rangeBikes" min="0" max="4" step="1" value="1">' +
-      "    </div>" +
-      '    <div class="slider-group">' +
-      '      <div class="slider-label-row">' +
-      '        <span>👥 Số người ở ghép (<span id="lblPeople">2</span> người)</span>' +
+      '        <span>👥 Số người ở (<span id="lblPeople">' + Math.min(2, room.maxOccupants || 4) + '</span> / tối đa ' + (room.maxOccupants || 4) + ' người)</span>' +
       '        <span class="text-muted small">Chia đầu người</span>' +
       "      </div>" +
-      '      <input type="range" id="rangePeople" min="1" max="4" step="1" value="2">' +
+      '      <input type="range" id="rangePeople" min="1" max="' + (room.maxOccupants || 4) + '" step="1" value="' + Math.min(2, room.maxOccupants || 4) + '">' +
       "    </div>" +
       '    <div class="small text-muted mb-3 d-flex justify-content-between border-top pt-2">' +
-      '      <span>Phí cố định (Wifi: ' +
-      fmt(sp.wifi) +
-      " + Rác: " +
-      fmt(sp.trash) +
-      ")</span>" +
+      '      <span>🧹 Tiền dịch vụ hàng tháng</span>' +
       '      <strong class="text-dark">' +
-      fmt((Number(sp.wifi) || 0) + (Number(sp.trash) || 0)) +
+      (Number(sp.trash) === 0 ? "Miễn phí" : fmt(sp.trash)) +
       "</strong>" +
       "    </div>" +
       '    <div class="cost-total-banner">' +
@@ -145,27 +137,25 @@
 
     var rangeKwh = document.getElementById("rangeKwh");
     var rangeWater = document.getElementById("rangeWater");
-    var rangeBikes = document.getElementById("rangeBikes");
     var rangePeople = document.getElementById("rangePeople");
 
     function updateCalc() {
       var usage = {
         kwh: Number(rangeKwh.value),
         waterM3: Number(rangeWater.value),
-        bikes: Number(rangeBikes.value),
+        bikes: 0,
         people: Number(rangePeople.value)
       };
 
       document.getElementById("lblKwh").textContent = usage.kwh;
-      document.getElementById("lblWater").textContent = usage.waterM3;
-      document.getElementById("lblBikes").textContent = usage.bikes;
+      var lblWaterEl = document.getElementById("lblWater");
+      if (lblWaterEl) lblWaterEl.textContent = usage.waterM3;
       document.getElementById("lblPeople").textContent = usage.people;
 
       var result = calculateMonthlyCost(room, usage);
 
       document.getElementById("valElecCost").textContent = fmt(result.electricityCost);
       document.getElementById("valWaterCost").textContent = fmt(result.waterCost);
-      document.getElementById("valBikeCost").textContent = fmt(result.parkingCost);
       document.getElementById("valTotalMonthly").textContent = fmt(result.totalMonthly);
       document.getElementById("valPerPerson").textContent = fmt(result.perPerson);
 
@@ -181,7 +171,7 @@
       }
     }
 
-    [rangeKwh, rangeWater, rangeBikes, rangePeople].forEach(function (inp) {
+    [rangeKwh, rangeWater, rangePeople].forEach(function (inp) {
       inp.addEventListener("input", updateCalc);
     });
 

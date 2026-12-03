@@ -50,14 +50,9 @@
   <!-- Nội dung Chi tiết phòng -->
   <section class="layout_padding2">
     <div class="container">
-      <!-- Thanh điều hướng & Đổi nhanh phòng mẫu để test cảnh báo giá điện -->
+      <!-- Thanh điều hướng -->
       <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 10px;">
         <a href="search.html" class="btn btn-sm btn-outline-primary font-weight-bold">← Quay lại tìm kiếm</a>
-        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
-          <span class="small text-muted font-weight-bold">Chuyển nhanh phòng mẫu:</span>
-          <a href="room-detail.html?id=1" class="btn btn-sm btn-outline-success">Phòng #1 (Giá chuẩn)</a>
-          <a href="room-detail.html?id=5" class="btn btn-sm btn-outline-danger">Phòng #5 (Điện/Nước cao bất thường)</a>
-        </div>
       </div>
 
       <div class="row">
@@ -103,9 +98,8 @@
                   <tr>
                     <th>⚡ Điện</th>
                     <th>💧 Nước</th>
-                    <th>📶 Wifi</th>
-                    <th>🗑️ Rác</th>
-                    <th>🛵 Gửi xe</th>
+                    <th>🧹 Tiền dịch vụ</th>
+                    <th>👥 Số người tối đa</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -173,7 +167,7 @@
             <div class="form-row">
               <div class="form-group col-6">
                 <label class="font-weight-bold small">Ngày xem *</label>
-                <input type="date" id="bookingDate" class="form-control" required value="2026-11-25">
+                <input type="date" id="bookingDate" class="form-control" required>
               </div>
               <div class="form-group col-6">
                 <label class="font-weight-bold small">Khung giờ *</label>
@@ -289,6 +283,12 @@
       var params = new URLSearchParams(window.location.search);
       var roomId = Number(params.get("id")) || 1;
       var fmt = window.SmartTroAPI.formatCurrency;
+      var dateInput = document.getElementById("bookingDate");
+      if (dateInput && !dateInput.value) {
+        var today = new Date();
+        dateInput.value = today.toISOString().slice(0, 10);
+        dateInput.min = today.toISOString().slice(0, 10);
+      }
 
       Promise.all([
         window.SmartTroAPI.getRoom(roomId),
@@ -299,12 +299,23 @@
         var universities = res[1];
         var reviews = res[2];
 
+        if (!room || !room.id) {
+          document.querySelector(".layout_padding2 .container").innerHTML =
+            '<div class="alert alert-warning text-center p-4">' +
+            '  <h5 class="font-weight-bold">Không tìm thấy phòng trọ này</h5>' +
+            '  <p class="small mb-3">Phòng có thể đã bị gỡ hoặc chưa có phòng nào được đăng.</p>' +
+            '  <a href="search.html" class="btn btn-primary btn-sm font-weight-bold">← Quay lại trang Tìm phòng</a>' +
+            '</div>';
+          return;
+        }
+
         // Thông tin chính
         document.getElementById("detailTitle").textContent = room.title;
         document.getElementById("detailAddress").textContent = "📍 " + room.address;
         document.getElementById("detailPrice").textContent = fmt(room.price) + "/tháng";
         document.getElementById("detailRoomType").textContent = room.type;
-        document.getElementById("detailArea").textContent = "📐 " + room.area + " m²";
+        document.getElementById("detailArea").textContent =
+          "📐 " + room.area + " m² • 👥 Tối đa " + (room.maxOccupants || 2) + " người";
         document.getElementById("detailDistance").textContent =
           "📍 Cách " + room.refUniName + ": " + room.distanceKm + " km";
         document.getElementById("detailLandlord").textContent =
@@ -364,20 +375,20 @@
           return '<span class="badge badge-light border text-dark p-2">✓ ' + am + '</span>';
         }).join("");
 
-        // Bảng đơn giá dịch vụ
+        // Bảng đơn giá dịch vụ (đồng bộ 100% với form đăng bài của Chủ trọ)
         var sp = room.servicePrices || {};
         var elecHigh = sp.electricity > 4000;
-        var waterHigh = sp.water > 20000;
+        var isWaterMonthly = sp.waterUnit === "month";
+        var waterHigh = isWaterMonthly ? sp.water > 200000 : sp.water > 20000;
         document.getElementById("servicePriceRow").innerHTML =
           '<td class="' + (elecHigh ? "text-danger" : "text-success") + '">' +
             fmt(sp.electricity) + '/kWh ' + (elecHigh ? "⚠️" : "") +
           '</td>' +
           '<td class="' + (waterHigh ? "text-danger" : "text-success") + '">' +
-            fmt(sp.water) + '/m³ ' + (waterHigh ? "⚠️" : "") +
+            fmt(sp.water) + (isWaterMonthly ? '/tháng ' : '/m³ ') + (waterHigh ? "⚠️" : "") +
           '</td>' +
-          '<td>' + (sp.wifi === 0 ? "Miễn phí" : fmt(sp.wifi) + "/tháng") + '</td>' +
-          '<td>' + fmt(sp.trash) + '/tháng</td>' +
-          '<td>' + (sp.parking === 0 ? "Miễn phí" : fmt(sp.parking) + "/xe") + '</td>';
+          '<td>' + (Number(sp.trash) === 0 ? '<span class="text-success">Miễn phí</span>' : fmt(sp.trash) + "/tháng") + '</td>' +
+          '<td>' + (room.maxOccupants || 2) + ' người</td>';
 
         // Khởi tạo Công cụ tính tổng chi phí thực tế hàng tháng
         window.SmartTroCostCalc.initRoomCalculator("costCalculatorContainer", room);

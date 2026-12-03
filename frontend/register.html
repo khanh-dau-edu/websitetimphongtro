@@ -11,9 +11,7 @@
   <link rel="stylesheet" type="text/css" href="css/bootstrap.css" />
   <!-- Google Fonts: Be Vietnam Pro & Plus Jakarta Sans -->
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-  <!-- Leaflet CSS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <!-- Template styles (kế thừa contact_section từ contact.html) -->
+  <!-- Template & Custom styles -->
   <link href="css/style.css" rel="stylesheet" />
   <link href="css/responsive.css" rel="stylesheet" />
   <link href="css/custom.css" rel="stylesheet" />
@@ -47,64 +45,75 @@
     </header>
   </div>
 
-  <!-- Contact Section Style cho trang Đăng ký -->
-  <section class="contact_section layout_padding-top">
-    <div class="container">
-      <div class="heading_container">
-        <h2>Đăng Ký Thành Viên</h2>
-      </div>
-    </div>
-    <div class="container-fluid">
-      <div class="row">
-        <!-- Cột trái: Bản đồ Leaflet Đà Nẵng -->
-        <div class="col-md-6 px-0">
-          <div class="map_container">
-            <div class="map-responsive">
-              <div id="authMap"></div>
+  <!-- Giao diện Đăng ký căn giữa hiện đại -->
+  <main class="auth-page-wrap">
+    <div class="auth-split-card" style="max-width: 540px;">
+      <div class="auth-form-col">
+        <div class="auth-tab-switch">
+          <a href="login.html">Đăng nhập</a>
+          <a href="register.html" class="active">Đăng ký mới</a>
+        </div>
+
+        <h2 class="auth-heading text-center">Tạo tài khoản mới</h2>
+        <p class="auth-subtext text-center">Chọn vai trò của bạn để trải nghiệm đúng các tính năng phù hợp.</p>
+
+        <div id="registerErrorBanner" class="alert alert-danger small font-weight-bold mb-3" style="display:none;"></div>
+
+        <form id="registerForm">
+          <label class="auth-field-label">Bạn đăng ký với vai trò:</label>
+          <div class="auth-role-grid">
+            <label class="auth-role-card active" id="roleCardTenant">
+              <input type="radio" name="regRole" value="tenant" checked>
+              <div class="role-title">🎓 Khách thuê</div>
+              <div class="role-desc">Tìm phòng, so sánh chi phí & đặt lịch</div>
+            </label>
+            <label class="auth-role-card" id="roleCardLandlord">
+              <input type="radio" name="regRole" value="landlord">
+              <div class="role-title">🏠 Chủ trọ</div>
+              <div class="role-desc">Đăng tin phòng, duyệt hẹn & eKYC</div>
+            </label>
+          </div>
+
+          <div class="form-row">
+            <div class="col-md-6">
+              <label class="auth-field-label" for="regName">Họ và tên *</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon">👤</span>
+                <input type="text" id="regName" class="auth-input" placeholder="Nguyễn Văn A" required />
+              </div>
+            </div>
+            <div class="col-md-6">
+              <label class="auth-field-label" for="regPhone">Số điện thoại *</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon">📞</span>
+                <input type="tel" id="regPhone" class="auth-input" placeholder="0905xxxxxx" required />
+              </div>
             </div>
           </div>
-        </div>
 
-        <!-- Cột phải: Form đăng ký chọn vai trò Khách thuê / Chủ trọ -->
-        <div class="col-lg-5 col-md-6">
-          <div class="form_container px-3">
-            <div id="registerErrorBanner" class="alert alert-danger small font-weight-bold mb-3" style="display:none;"></div>
-            <form id="registerForm">
-              <div class="mb-2">
-                <label class="small font-weight-bold text-warning d-block mb-2">Bạn đăng ký với vai trò:</label>
-                <div class="btn-group btn-group-toggle w-100" data-toggle="buttons">
-                  <label class="btn btn-warning active font-weight-bold w-50">
-                    <input type="radio" name="regRole" value="tenant" checked> 🎓 Khách thuê
-                  </label>
-                  <label class="btn btn-outline-light font-weight-bold w-50">
-                    <input type="radio" name="regRole" value="landlord"> 🏠 Chủ trọ
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <input type="text" id="regName" placeholder="Họ và tên đầy đủ *" required />
-              </div>
-              <div>
-                <input type="tel" id="regPhone" placeholder="Số điện thoại liên hệ *" required />
-              </div>
-              <div>
-                <input type="email" id="regEmail" placeholder="Địa chỉ Email *" required />
-              </div>
-              <div>
-                <input type="password" id="regPassword" placeholder="Mật khẩu (tối thiểu 6 ký tự) *" required />
-              </div>
-
-              <div class="d-flex justify-content-between align-items-center mt-4">
-                <a href="login.html" class="text-warning font-weight-bold small">Đã có tài khoản? Đăng nhập →</a>
-                <button type="submit" class="mt-0">Đăng ký ngay</button>
-              </div>
-            </form>
+          <label class="auth-field-label" for="regEmail">Địa chỉ Email *</label>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon">✉️</span>
+            <input type="email" id="regEmail" class="auth-input" placeholder="emailcuaban@gmail.com" required />
           </div>
-        </div>
+
+          <label class="auth-field-label" for="regPassword">Mật khẩu *</label>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon">🔒</span>
+            <input type="password" id="regPassword" class="auth-input" placeholder="Tối thiểu 6 ký tự" minlength="6" required />
+            <button type="button" class="auth-pass-toggle" id="toggleRegPass" title="Hiện/Ẩn mật khẩu">👁️</button>
+          </div>
+
+          <button type="submit" class="auth-submit-btn accent-orange mt-1">Tạo tài khoản ngay</button>
+
+          <div class="text-center mt-4 small text-muted">
+            Đã có tài khoản?
+            <a href="login.html" class="font-weight-bold text-primary">Đăng nhập tại đây →</a>
+          </div>
+        </form>
       </div>
     </div>
-  </section>
+  </main>
 
   <!-- Footer -->
   <section class="container-fluid footer_section">
@@ -115,14 +124,24 @@
 
   <script type="text/javascript" src="js/jquery-3.4.1.min.js"></script>
   <script type="text/javascript" src="js/bootstrap.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="text/javascript" src="js/api.js"></script>
-  <script type="text/javascript" src="js/map.js"></script>
   <script type="text/javascript" src="js/auth.js"></script>
   <script type="text/javascript" src="js/custom.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      window.SmartTroMap.initAuthMap("authMap");
+      var passInput = document.getElementById("regPassword");
+      document.getElementById("toggleRegPass").addEventListener("click", function () {
+        passInput.type = passInput.type === "password" ? "text" : "password";
+      });
+
+      var tenantCard = document.getElementById("roleCardTenant");
+      var landlordCard = document.getElementById("roleCardLandlord");
+      document.querySelectorAll('input[name="regRole"]').forEach(function (radio) {
+        radio.addEventListener("change", function () {
+          tenantCard.classList.toggle("active", radio.value === "tenant" && radio.checked);
+          landlordCard.classList.toggle("active", radio.value === "landlord" && radio.checked);
+        });
+      });
 
       document.getElementById("registerForm").addEventListener("submit", function (e) {
         e.preventDefault();
@@ -138,7 +157,7 @@
           name: document.getElementById("regName").value,
           phone: document.getElementById("regPhone").value,
           email: document.getElementById("regEmail").value,
-          password: document.getElementById("regPassword").value,
+          password: passInput.value,
           role: role
         }, nextUrl))
           .then(function (res) {

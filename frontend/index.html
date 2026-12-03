@@ -71,13 +71,9 @@
                 <span>Tìm Trọ Chuẩn</span> <br>
                 Quanh Cổng Trường
               </h1>
-              <p class="mb-0">
-                Đo khoảng cách thực tế bằng công thức Haversine • Ước tính trước 100% tổng hóa đơn điện, nước, dịch vụ hàng tháng.
-              </p>
               <div class="hero-trust-pills">
                 <span class="hero-trust-pill">🛡️ Chủ trọ xác thực eKYC</span>
                 <span class="hero-trust-pill">⚡ Không chi phí ẩn</span>
-                <span class="hero-trust-pill">📍 6 Cụm ĐH Đà Nẵng</span>
               </div>
               <div class="btn-box">
                 <a href="search.html" class="mb-0">Khám phá bản đồ bán kính →</a>
@@ -115,9 +111,7 @@
             <select id="homeTypeSelect" class="form-control">
               <option value="ALL">Tất cả</option>
               <option value="Phòng trọ">Phòng trọ</option>
-              <option value="Căn hộ mini">Căn hộ mini</option>
-              <option value="Ở ghép">Ở ghép</option>
-              <option value="Nhà nguyên căn">Nhà nguyên căn</option>
+              <option value="Chung cư mini">Chung cư mini</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -147,6 +141,25 @@
     </div>
   </section>
   <!-- End Phòng Trọ Nổi Bật -->
+
+  <!-- Tìm Bạn Ở Ghép -->
+  <section class="sale_section layout_padding-bottom">
+    <div class="container">
+      <div class="heading_container mb-4">
+        <h2>🤝 Tìm Bạn Ở Ghép</h2>
+        <p class="text-muted mb-0">Kết nối sinh viên, người đi làm chia sẻ chi phí phòng trọ an toàn tại Đà Nẵng</p>
+      </div>
+
+      <div class="row" id="featuredRoommatesContainer">
+        <!-- Render động từ js/api.js -->
+      </div>
+
+      <div class="btn-box">
+        <a href="roommates.html">Xem tất cả bài ở ghép</a>
+      </div>
+    </div>
+  </section>
+  <!-- End Tìm Bạn Ở Ghép -->
 
   <!-- 3 Lợi Ích Cốt Lõi -->
   <section class="us_section layout_padding2">
@@ -182,7 +195,7 @@
             </div>
             <h4 class="font-weight-bold">Tổng Chi Phí Minh Bạch</h4>
             <p class="mb-0 small text-light">
-              Công cụ tính trước tiền điện, nước, gửi xe và cảnh báo đơn giá bất thường.
+              Công cụ tính trước tiền điện, nước, dịch vụ và cảnh báo đơn giá bất thường.
             </p>
           </div>
         </div>
@@ -235,23 +248,17 @@
             <h5>Liên Kết Nhanh</h5>
             <ul>
               <li><a href="search.html">Tìm phòng quanh trường</a></li>
+              <li><a href="roommates.html">Tìm bạn ở ghép</a></li>
               <li><a href="compare.html">So sánh tổng chi phí</a></li>
               <li><a href="tenant/my-bookings.html">Lịch hẹn & Đánh giá của tôi</a></li>
               <li><a href="landlord/manage.html">Quản lý & Đăng tin cho thuê</a></li>
-              <li><a href="admin/review.html">Hậu kiểm & Duyệt eKYC</a></li>
-              <li><a href="/api-docs" class="text-warning font-weight-bold">📘 Swagger UI (CRUD API Docs)</a></li>
-              <li><a href="api-test.html">⚡ HTTP API Playground</a></li>
             </ul>
           </div>
         </div>
         <div class="col-md-4">
           <div class="info_info">
             <h5>Khu Vực Hỗ Trợ</h5>
-            <p>ĐH Bách Khoa • ĐH Sư Phạm • ĐH Kinh Tế • ĐH Duy Tân • ĐH Ngoại Ngữ • ĐH Việt Hàn (VKU)</p>
-            <div class="mt-3">
-              <a href="login.html" class="btn btn-sm btn-warning font-weight-bold mr-2">Đăng nhập</a>
-              <a href="register.html" class="btn btn-sm btn-outline-light">Đăng ký</a>
-            </div>
+            <p>ĐH Kiến trúc (DAU) • ĐH Bách Khoa • ĐH Sư Phạm • ĐH Kinh Tế • ĐH Duy Tân • ĐH Ngoại Ngữ • ĐH Việt Hàn (VKU)</p>
           </div>
         </div>
       </div>
@@ -282,11 +289,68 @@
         }).join("");
       });
 
-      // Nạp 6 phòng nổi bật
+      // Nạp 6 phòng nổi bật do Chủ trọ đăng
       window.SmartTroAPI.getRooms().then(function (rooms) {
+        if (!rooms || !rooms.length) {
+          featuredContainer.innerHTML =
+            '<div class="col-12"><div class="card border-0 shadow-sm p-4 text-center">' +
+            '  <h5 class="font-weight-bold text-primary mb-2">Chưa có phòng trọ nào được đăng</h5>' +
+            '  <p class="text-muted small mb-3">Hệ thống sẵn sàng hoạt động. Chủ trọ có thể đăng ký tài khoản và đăng tin phòng trọ đầu tiên ngay bây giờ.</p>' +
+            '  <div><a href="landlord/post-room.html" class="btn btn-warning font-weight-bold">🚀 Đăng tin phòng trọ ngay</a></div>' +
+            '</div></div>';
+          return;
+        }
         var featured = rooms.slice(0, 6);
         featuredContainer.innerHTML = featured.map(function (room) {
           return window.SmartTroAPI.renderRoomCard(room, "col-lg-4 col-md-6 mb-4");
+        }).join("");
+      });
+
+      // Nạp tối đa 6 bài Tìm bạn ở ghép nổi bật
+      var featuredRmContainer = document.getElementById("featuredRoommatesContainer");
+      var fmt = window.SmartTroAPI.formatCurrency;
+      window.SmartTroAPI.getRoommatePosts().then(function (posts) {
+        if (!posts || !posts.length) {
+          featuredRmContainer.innerHTML =
+            '<div class="col-12"><div class="card border-0 shadow-sm p-4 text-center">' +
+            '  <h5 class="font-weight-bold text-primary mb-2">Chưa có bài tìm bạn ở ghép nào</h5>' +
+            '  <p class="text-muted small mb-3">Bạn đang thuê phòng và muốn tìm người ở ghép để tiết kiệm chi phí?</p>' +
+            '  <div><a href="roommates.html" class="btn btn-primary font-weight-bold">🤝 Đăng bài tìm bạn ở ghép ngay</a></div>' +
+            '</div></div>';
+          return;
+        }
+        var topPosts = posts.slice(0, 6);
+        featuredRmContainer.innerHTML = topPosts.map(function (p) {
+          var imgSrc = window.SmartTroAPI.resolveAsset(p.roomImageUrl || "images/s-1.jpg");
+          var genderBadge = p.genderPref === "Nam"
+            ? '<span class="badge badge-info">♂ Tìm Nam</span>'
+            : p.genderPref === "Nữ"
+            ? '<span class="badge badge-danger" style="background:#ec4899;">♀ Tìm Nữ</span>'
+            : '<span class="badge badge-secondary">⚧ Nam/Nữ</span>';
+          return (
+            '<div class="col-lg-4 col-md-6 mb-4">' +
+            '  <div class="card border-0 shadow-sm h-100" style="border-radius:14px;overflow:hidden;">' +
+            '    <div class="position-relative">' +
+            '      <img src="' + imgSrc + '" style="width:100%;height:185px;object-fit:cover;" alt="' + p.title + '">' +
+            '      <span class="badge badge-success" style="position:absolute;top:10px;left:10px;padding:5px 9px;border-radius:999px;">✓ Đã xác minh Hợp đồng</span>' +
+            '    </div>' +
+            '    <div class="card-body d-flex flex-column p-3">' +
+            '      <div class="d-flex justify-content-between align-items-center mb-1">' +
+            '        <strong class="text-danger">' + fmt(p.monthlyShare) + '/người/tháng</strong>' +
+                     genderBadge +
+            '      </div>' +
+            '      <h6 class="font-weight-bold text-dark mb-1">' + p.title + '</h6>' +
+            '      <div class="small text-muted mb-2">📍 ' + p.address + ' (' + p.district + ')</div>' +
+            (p.universityName ? '<div class="small text-primary font-weight-bold mb-2">🎓 Gần ' + p.universityName + '</div>' : '') +
+            '      <div class="small text-muted mb-3">👥 Đang ở: ' + p.currentOccupants + ' • Cần thêm: <strong>' + p.needCount + '</strong> bạn</div>' +
+            '      <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">' +
+            '        <span class="small font-weight-bold text-dark">👤 ' + p.tenantName + '</span>' +
+            '        <a href="roommates.html" class="btn btn-sm btn-outline-primary font-weight-bold">Xem chi tiết →</a>' +
+            '      </div>' +
+            '    </div>' +
+            '  </div>' +
+            '</div>'
+          );
         }).join("");
       });
 

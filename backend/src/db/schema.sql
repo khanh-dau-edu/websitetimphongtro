@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role TEXT NOT NULL CHECK (role IN ('tenant', 'landlord', 'admin')),
   verified_ekyc INTEGER DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'LOCKED')),
   created_at TEXT NOT NULL
 );
 
@@ -32,10 +33,12 @@ CREATE TABLE IF NOT EXISTS rooms (
   district TEXT NOT NULL,
   price INTEGER NOT NULL,
   area REAL NOT NULL,
+  max_occupants INTEGER NOT NULL DEFAULT 2,
   type TEXT NOT NULL,
   lat REAL NOT NULL,
   lng REAL NOT NULL,
   image TEXT NOT NULL,
+  image_phash TEXT DEFAULT '',
   images_json TEXT NOT NULL DEFAULT '[]',
   amenities_json TEXT NOT NULL DEFAULT '[]',
   verified INTEGER NOT NULL DEFAULT 1,
@@ -45,6 +48,7 @@ CREATE TABLE IF NOT EXISTS rooms (
   trust_score INTEGER NOT NULL DEFAULT 90,
   elec_price INTEGER NOT NULL DEFAULT 3500,
   water_price INTEGER NOT NULL DEFAULT 15000,
+  water_unit TEXT NOT NULL DEFAULT 'm3',
   wifi_price INTEGER NOT NULL DEFAULT 0,
   trash_price INTEGER NOT NULL DEFAULT 20000,
   parking_price INTEGER NOT NULL DEFAULT 0,
@@ -118,6 +122,51 @@ CREATE TABLE IF NOT EXISTS ekyc_requests (
   face_match_score INTEGER NOT NULL,
   ocr_status TEXT NOT NULL,
   property_doc TEXT NOT NULL,
+  cccd_image_url TEXT DEFAULT '',
+  cccd_back_image_url TEXT DEFAULT '',
+  ownership_doc_url TEXT DEFAULT '',
+  room_media_url TEXT DEFAULT '',
+  room_media_type TEXT DEFAULT 'image',
+  exif_gps_json TEXT DEFAULT '{}',
+  phash_code TEXT DEFAULT '',
+  phash_report_json TEXT DEFAULT '{}',
   status TEXT NOT NULL DEFAULT 'PENDING',
   submitted_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS blacklist_phones (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  phone TEXT NOT NULL UNIQUE,
+  reason TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS blacklist_keywords (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  keyword TEXT NOT NULL UNIQUE,
+  category TEXT NOT NULL DEFAULT 'Lừa đảo cọc / Spam',
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS roommate_posts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tenant_id INTEGER,
+  tenant_name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  title TEXT NOT NULL,
+  address TEXT NOT NULL,
+  district TEXT NOT NULL,
+  monthly_share INTEGER NOT NULL,
+  current_occupants INTEGER NOT NULL DEFAULT 1,
+  need_count INTEGER NOT NULL DEFAULT 1,
+  gender_pref TEXT NOT NULL DEFAULT 'Không yêu cầu',
+  university_name TEXT DEFAULT '',
+  description TEXT DEFAULT '',
+  room_image_url TEXT DEFAULT '',
+  rental_contract_url TEXT NOT NULL,
+  contract_verified INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'ACTIVE',
+  moderation_note TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  FOREIGN KEY (tenant_id) REFERENCES users(id) ON DELETE CASCADE
 );

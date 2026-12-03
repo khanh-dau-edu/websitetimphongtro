@@ -10,7 +10,9 @@
   <!-- Bootstrap 4 core CSS -->
   <link rel="stylesheet" type="text/css" href="../css/bootstrap.css" />
   <!-- Google Fonts: Be Vietnam Pro & Plus Jakarta Sans -->
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+    rel="stylesheet">
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <!-- Template styles -->
@@ -54,39 +56,32 @@
         <div class="heading_container">
           <h2>Đăng Tin Phòng Trọ Mới</h2>
         </div>
-        <!-- Nút nạp nhanh 2 kịch bản để kiểm thử luồng Kiểm duyệt giả lập -->
         <div class="d-flex flex-wrap" style="gap: 8px;">
           <a href="manage.html" class="btn btn-sm btn-outline-primary font-weight-bold">
             ← Bảng quản lý phòng & lịch hẹn
           </a>
-          <button type="button" id="btnPresetValid" class="btn btn-sm btn-success font-weight-bold">
-            ✓ Nạp mẫu Hợp lệ (Duyệt ACTIVE)
-          </button>
-          <button type="button" id="btnPresetFlagged" class="btn btn-sm btn-danger font-weight-bold">
-            ⚠️ Nạp mẫu Vi phạm (Bị gắn cờ FLAGGED)
-          </button>
         </div>
       </div>
 
       <div class="row">
-        <!-- Cột trái: Form đăng tin đầy đủ -->
-        <div class="col-lg-7 mb-4">
-          <div class="card border-0 shadow-sm p-3">
+        <!-- Form đăng tin căn giữa gọn gàng -->
+        <div class="col-lg-9 mx-auto mb-4">
+          <div id="postResultBanner" class="mb-3" style="display:none;"></div>
+          <div class="card border-0 shadow-sm p-4">
             <form id="postRoomForm">
               <h6 class="font-weight-bold text-primary border-bottom pb-2 mb-3">1. Thông Tin Cơ Bản</h6>
               <div class="form-group">
                 <label class="small font-weight-bold">Tiêu đề tin đăng (≤ 8 từ) *</label>
-                <input type="text" id="postTitle" class="form-control" value="Phòng Studio Mới Xây Hòa Khánh Bắc" required>
+                <input type="text" id="postTitle" class="form-control"
+                  placeholder="VD: Phòng Studio Gần ĐH Kiến Trúc Núi Thành" required>
               </div>
 
               <div class="form-row">
                 <div class="form-group col-md-4">
                   <label class="small font-weight-bold">Loại hình *</label>
                   <select id="postType" class="form-control">
-                    <option value="Phòng trọ">Phòng trọ</option>
-                    <option value="Căn hộ mini" selected>Căn hộ mini</option>
-                    <option value="Ở ghép">Ở ghép</option>
-                    <option value="Nhà nguyên căn">Nhà nguyên căn</option>
+                    <option value="Phòng trọ" selected>Phòng trọ</option>
+                    <option value="Chung cư mini">Chung cư mini</option>
                   </select>
                 </div>
                 <div class="form-group col-md-4">
@@ -102,33 +97,50 @@
               <div class="form-row">
                 <div class="form-group col-md-8">
                   <label class="small font-weight-bold">Địa chỉ chi tiết tại Đà Nẵng *</label>
-                  <input type="text" id="postAddress" class="form-control" value="96 Nguyễn Lương Bằng, Hòa Khánh Bắc, Liên Chiểu" required>
+                  <div class="position-relative">
+                    <div class="input-group">
+                      <input type="text" id="postAddress" class="form-control" autocomplete="off"
+                        placeholder="VD: 566 Núi Thành, Hòa Cường Nam..." required>
+                      <div class="input-group-append">
+                        <button type="button" id="btnGeocodeAddress" class="btn btn-outline-primary font-weight-bold"
+                          title="Tìm và ghim địa chỉ trên bản đồ">📍 Định vị</button>
+                      </div>
+                    </div>
+                    <!-- Danh sách gợi ý địa chỉ nằm gọn NGAY DƯỚI ô nhập (top: 100%) -->
+                    <div id="addressSuggestionsBox" class="list-group shadow"
+                      style="position:absolute;z-index:1050;left:0;right:0;top:100%;margin-top:4px;display:none;max-height:240px;overflow-y:auto;background:#fff;">
+                    </div>
+                  </div>
+                  <small id="geocodeStatusText" class="form-text text-muted">Gõ số nhà + tên đường rồi chọn gợi ý bên
+                    dưới để ghim bản đồ (giữ nguyên số nhà bạn nhập).</small>
                 </div>
                 <div class="form-group col-md-4">
                   <label class="small font-weight-bold">Quận / Huyện *</label>
                   <select id="postDistrict" class="form-control">
-                    <option value="Liên Chiểu">Liên Chiểu</option>
                     <option value="Hải Châu">Hải Châu</option>
+                    <option value="Liên Chiểu">Liên Chiểu</option>
                     <option value="Ngũ Hành Sơn">Ngũ Hành Sơn</option>
                     <option value="Thanh Khê">Thanh Khê</option>
+                    <option value="Sơn Trà">Sơn Trà</option>
                     <option value="Cẩm Lệ">Cẩm Lệ</option>
+                    <option value="Hòa Vang">Hòa Vang</option>
                   </select>
                 </div>
               </div>
 
-              <!-- Chọn vị trí trên bản đồ Leaflet -->
+              <!-- Bản đồ tự động ghim theo địa chỉ -->
               <h6 class="font-weight-bold text-primary border-bottom pb-2 mt-2 mb-2">
-                2. Chọn Vị Trí Trên Bản Đồ (Click hoặc kéo Marker)
+                2. Vị Trí Phòng Trọ Trên Bản Đồ (Tự động ghim theo địa chỉ)
               </h6>
               <div id="pickerMap" class="mb-2"></div>
               <div class="form-row">
                 <div class="form-group col-6 mb-2">
                   <label class="small font-weight-bold">Vĩ độ (Lat)</label>
-                  <input type="text" id="postLat" class="form-control form-control-sm" value="16.0745" readonly>
+                  <input type="text" id="postLat" class="form-control form-control-sm" value="16.0544" readonly>
                 </div>
                 <div class="form-group col-6 mb-2">
                   <label class="small font-weight-bold">Kinh độ (Lng)</label>
-                  <input type="text" id="postLng" class="form-control form-control-sm" value="108.1488" readonly>
+                  <input type="text" id="postLng" class="form-control form-control-sm" value="108.2022" readonly>
                 </div>
               </div>
 
@@ -137,91 +149,77 @@
                 3. Bảng Đơn Giá Dịch Vụ Minh Bạch
               </h6>
               <div class="form-row">
-                <div class="form-group col-md-4 col-6">
+                <div class="form-group col-md-4 col-12">
                   <label class="small font-weight-bold">⚡ Điện (đ/kWh) *</label>
                   <input type="number" id="postElec" class="form-control" value="3500" required>
                 </div>
-                <div class="form-group col-md-4 col-6">
-                  <label class="small font-weight-bold">💧 Nước (đ/m³) *</label>
-                  <input type="number" id="postWater" class="form-control" value="15000" required>
-                </div>
-                <div class="form-group col-md-4 col-4">
-                  <label class="small font-weight-bold">📶 Wifi (đ/tháng)</label>
-                  <input type="number" id="postWifi" class="form-control" value="50000">
-                </div>
-                <div class="form-group col-md-6 col-4">
-                  <label class="small font-weight-bold">🗑️ Rác (đ/tháng)</label>
-                  <input type="number" id="postTrash" class="form-control" value="20000">
-                </div>
-                <div class="form-group col-md-6 col-4">
-                  <label class="small font-weight-bold">🛵 Gửi xe (đ/xe)</label>
-                  <input type="number" id="postParking" class="form-control" value="0">
+                <div class="form-group col-md-8 col-12">
+                  <label class="small font-weight-bold">💧 Nước sinh hoạt *</label>
+                  <div class="input-group">
+                    <input type="number" id="postWater" class="form-control" value="15000" required>
+                    <div class="input-group-append">
+                      <select id="postWaterUnit" class="form-control"
+                        style="border-top-left-radius:0;border-bottom-left-radius:0;">
+                        <option value="m3" selected>đ / m³</option>
+                        <option value="month">đ / tháng</option>
+                      </select>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <!-- Ảnh & Chế độ kiểm tra pHash / EXIF -->
-              <h6 class="font-weight-bold text-primary border-bottom pb-2 mt-2 mb-3">
-                4. Hình Ảnh & Tiện Ích
-              </h6>
               <div class="form-row">
-                <div class="form-group col-md-6">
-                  <label class="small font-weight-bold">Chọn ảnh phòng</label>
-                  <select id="postImage" class="form-control">
-                    <option value="images/s-2.jpg">Ảnh thật 1 - Phòng cửa sổ lớn (EXIF chuẩn)</option>
-                    <option value="images/s-3.jpg">Ảnh thật 2 - Phòng gác lửng (EXIF chuẩn)</option>
-                    <option value="images/d-1.jpg">Ảnh tải lại - Trùng mã pHash 94% với tin #4</option>
-                  </select>
+                <div class="form-group col-md-6 col-12">
+                  <label class="small font-weight-bold mb-1">🧹 Tiền dịch vụ (đ/tháng)</label>
+                  <input type="number" id="postTrash" class="form-control" value="0" min="0" step="10000"
+                    placeholder="Rác, vệ sinh, thang máy...">
                 </div>
-                <div class="form-group col-md-6">
-                  <label class="small font-weight-bold">Trạng thái ảnh kiểm thử</label>
-                  <select id="postImageMode" class="form-control">
-                    <option value="ORIGINAL">Ảnh chụp gốc từ điện thoại (Có EXIF GPS)</option>
-                    <option value="DUPLICATE">Ảnh sao chép trên mạng (Trùng pHash + Mất EXIF)</option>
-                  </select>
+
+                <div class="form-group col-md-6 col-12">
+                  <label class="small font-weight-bold mb-1">👥 Số người ở tối đa *</label>
+                  <input type="number" id="postMaxOccupants" class="form-control" value="2" min="1" max="10" required>
                 </div>
               </div>
 
-              <!-- Tải ảnh thực tế từ máy tính / điện thoại -->
+              <!-- Hình Ảnh & Tiện Ích -->
+              <h6 class="font-weight-bold text-primary border-bottom pb-2 mt-2 mb-3">
+                4. Hình Ảnh Phòng Trọ & Tiện Ích
+              </h6>
+
+              <!-- Duy nhất 1 mục tải ảnh từ thiết bị (Tối thiểu 3 ảnh) -->
               <div class="upload-preview-box mb-3">
                 <label class="small font-weight-bold text-primary d-block mb-1" for="postImageFile">
-                  📷 Hoặc tải ảnh phòng thực tế từ thiết bị của bạn (JPG/PNG):
+                  📷 Tải ảnh phòng thực tế (JPG/PNG — Tối thiểu 3 ảnh) *:
                 </label>
-                <input type="file" id="postImageFile" accept="image/*" class="small">
-                <div id="uploadPreviewWrap" style="display:none;">
-                  <img id="uploadPreviewImg" src="" alt="Ảnh tải lên">
-                  <div class="small text-success font-weight-bold mt-1" id="uploadFileInfo"></div>
+                <input type="file" id="postImageFile" accept="image/*" multiple class="small">
+                <div class="small text-muted mt-1" id="uploadFileInfo">Chưa chọn ảnh nào (yêu cầu tối thiểu 3 ảnh).
                 </div>
+                <div id="uploadPreviewWrap" class="row mt-2" style="display:none;"></div>
               </div>
 
               <div class="amenity-pills-wrap mb-3">
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Điều hòa" checked><span>❄️ Điều hòa</span></label>
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Nóng lạnh" checked><span>🚿 Nóng lạnh</span></label>
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Máy giặt" checked><span>🧺 Máy giặt</span></label>
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Tủ lạnh"><span>🧊 Tủ lạnh</span></label>
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Khóa vân tay" checked><span>🔐 Khóa vân tay</span></label>
-                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Giờ giấc tự do" checked><span>🕒 Giờ giấc tự do</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Điều hòa" checked><span>❄️
+                    Điều hòa</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Nóng lạnh"
+                    checked><span>🚿 Nóng lạnh</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Máy giặt" checked><span>🧺
+                    Máy giặt</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Tủ lạnh"><span>🧊 Tủ
+                    lạnh</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Ban công"><span>🌿 Ban
+                    công</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Khóa vân tay"
+                    checked><span>🔐 Khóa vân tay</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Gác lửng"><span>🪜 Gác
+                    lửng</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="postAm" value="Giờ giấc tự do"
+                    checked><span>🕒 Giờ giấc tự do</span></label>
               </div>
 
               <button type="submit" class="btn btn-warning btn-block font-weight-bold py-2" style="font-size:16px;">
-                🚀 ĐĂNG TIN & CHẠY KIỂM DUYỆT TỰ ĐỘNG
+                🚀 ĐĂNG TIN PHÒNG TRỌ
               </button>
             </form>
-          </div>
-        </div>
-
-        <!-- Cột phải: Kết quả Kiểm duyệt giả lập (AI & Rule Pipeline) -->
-        <div class="col-lg-5">
-          <div class="card border-0 shadow-sm p-3 sticky-top" style="top: 15px;">
-            <h5 class="font-weight-bold text-primary mb-2">🛡️ Kết Quả Kiểm Duyệt Tự Động</h5>
-            <p class="small text-muted mb-3">
-              Hệ thống kiểm tra 4 bước (Từ khóa cấm, Trùng ảnh pHash, EXIF GPS, Giá bất thường) trước khi cho phép hiển thị.
-            </p>
-
-            <div id="moderationResultPanel">
-              <div class="alert alert-info small mb-0">
-                Điền thông tin bên trái và bấm <strong>"Đăng tin & Chạy kiểm duyệt tự động"</strong> (hoặc bấm 2 nút Nạp mẫu ở góc trên) để xem kết quả.
-              </div>
-            </div>
           </div>
         </div>
       </div>
@@ -244,73 +242,210 @@
   <script type="text/javascript" src="../js/custom.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", function () {
-      var picker = window.SmartTroMap.initPickerMap("pickerMap", 16.0745, 108.1488, function (lat, lng) {
+      var picker = window.SmartTroMap.initPickerMap("pickerMap", 16.0544, 108.2022, function (lat, lng) {
         document.getElementById("postLat").value = lat;
         document.getElementById("postLng").value = lng;
       });
 
-      var uploadedDataUrl = null;
-      var uploadedFileName = null;
-      var uploadedRawFile = null;
+      // Gợi ý địa chỉ thông minh (Autocomplete) & tự động ghim bản đồ qua Backend Proxy (/api/geocode/suggest)
+      var DISTRICT_CENTERS = {
+        "Hải Châu": [16.0471, 108.2199],
+        "Liên Chiểu": [16.0738, 108.1499],
+        "Ngũ Hành Sơn": [16.0320, 108.2480],
+        "Thanh Khê": [16.0615, 108.1885],
+        "Sơn Trà": [16.0860, 108.2450],
+        "Cẩm Lệ": [16.0170, 108.2010]
+      };
 
-      var fileInput = document.getElementById("postImageFile");
-      fileInput.addEventListener("change", function () {
-        var file = fileInput.files && fileInput.files[0];
-        if (!file) {
-          uploadedDataUrl = null;
-          uploadedFileName = null;
-          uploadedRawFile = null;
-          document.getElementById("uploadPreviewWrap").style.display = "none";
+      var addressInput = document.getElementById("postAddress");
+      var districtSelect = document.getElementById("postDistrict");
+      var geocodeStatus = document.getElementById("geocodeStatusText");
+      var suggestionsBox = document.getElementById("addressSuggestionsBox");
+      var geocodeTimer = null;
+      var lastSuggestions = [];
+
+      function applyPinnedSuggestion(item) {
+        if (!item) return;
+        // Giữ lại số nhà / kiệt chi tiết mà Chủ trọ đã gõ (nếu gợi ý bản đồ chỉ có tên đường hoặc số nhà lân cận)
+        var typed = (addressInput.value || "").trim();
+        var numMatch = typed.match(/^((?:k|kiệt|hẻm|ngõ)?\s*\d+[a-z0-9\/\-]*)\s+/i);
+        var finalAddress = item.subLabel || item.label;
+        if (numMatch && numMatch[1]) {
+          var cleanBase = finalAddress.replace(/^\d+[a-z0-9\/\-]*\s*,?\s*/i, "").trim();
+          finalAddress = numMatch[1].trim() + " " + cleanBase;
+        }
+        addressInput.value = finalAddress;
+        if (item.district && DISTRICT_CENTERS[item.district]) {
+          districtSelect.value = item.district;
+        }
+        if (picker && picker.setLocation) {
+          picker.setLocation(item.lat, item.lng);
+          if (picker.map) picker.map.setView([item.lat, item.lng], 17);
+        }
+        suggestionsBox.style.display = "none";
+        geocodeStatus.className = "form-text text-success font-weight-bold";
+        geocodeStatus.textContent =
+          "✓ Đã ghim: " + finalAddress + " (" + item.lat.toFixed(5) + ", " + item.lng.toFixed(5) + ") — Kéo nhẹ ghim trên bản đồ nếu cần chỉnh sát từng mét.";
+      }
+
+      function fetchAddressSuggestions(autoPickFirst) {
+        var rawAddr = (addressInput.value || "").trim();
+        if (rawAddr.length < 3) {
+          suggestionsBox.style.display = "none";
           return;
         }
-        uploadedRawFile = file;
-        var reader = new FileReader();
-        reader.onload = function (ev) {
-          uploadedDataUrl = ev.target.result;
-          uploadedFileName = file.name;
-          document.getElementById("uploadPreviewImg").src = uploadedDataUrl;
-          document.getElementById("uploadFileInfo").textContent =
-            "✓ Đã nạp tệp: " + file.name + " (" + Math.round(file.size / 1024) + " KB)";
-          document.getElementById("uploadPreviewWrap").style.display = "block";
-          document.getElementById("postImageMode").value = "ORIGINAL";
-        };
-        reader.readAsDataURL(file);
+
+        geocodeStatus.className = "form-text text-info font-weight-bold";
+        geocodeStatus.textContent = "⏳ Đang tìm gợi ý địa chỉ tại Đà Nẵng...";
+
+        fetch("/api/geocode/suggest?q=" + encodeURIComponent(rawAddr))
+          .then(function (r) { return r.json(); })
+          .then(function (list) {
+            lastSuggestions = Array.isArray(list) ? list : [];
+
+            if (!lastSuggestions.length) {
+              suggestionsBox.style.display = "none";
+              geocodeStatus.className = "form-text text-warning font-weight-bold";
+              geocodeStatus.textContent =
+                "⚠️ Chưa tìm thấy địa chỉ này. Hãy thử gõ ngắn gọn hơn (VD: 566 Núi Thành hoặc 54 Nguyễn Lương Bằng).";
+              return;
+            }
+
+            if (autoPickFirst) {
+              applyPinnedSuggestion(lastSuggestions[0]);
+              return;
+            }
+
+            suggestionsBox.innerHTML = lastSuggestions.map(function (item, idx) {
+              return (
+                '<button type="button" class="list-group-item list-group-item-action py-2 px-3 text-left" data-sug-idx="' + idx + '">' +
+                '  <div class="font-weight-bold small text-primary">📍 ' + item.label + '</div>' +
+                '  <div class="text-muted" style="font-size:11.5px;">' + item.subLabel + ' • Quận ' + item.district + '</div>' +
+                '</button>'
+              );
+            }).join("");
+            suggestionsBox.style.display = "block";
+
+            suggestionsBox.querySelectorAll("[data-sug-idx]").forEach(function (btn) {
+              btn.addEventListener("click", function () {
+                var i = Number(btn.getAttribute("data-sug-idx"));
+                applyPinnedSuggestion(lastSuggestions[i]);
+              });
+            });
+
+            geocodeStatus.className = "form-text text-primary font-weight-bold";
+            geocodeStatus.textContent = "👇 Chọn 1 địa chỉ gợi ý ở trên để bản đồ tự động ghim chính xác.";
+          })
+          .catch(function () {
+            suggestionsBox.style.display = "none";
+          });
+      }
+
+      addressInput.addEventListener("input", function () {
+        clearTimeout(geocodeTimer);
+        geocodeTimer = setTimeout(function () {
+          fetchAddressSuggestions(false);
+        }, 400);
       });
 
-      // Nút nạp mẫu Hợp lệ (ACTIVE)
-      document.getElementById("btnPresetValid").addEventListener("click", function () {
-        uploadedDataUrl = null;
-        uploadedFileName = null;
-        uploadedRawFile = null;
-        fileInput.value = "";
-        document.getElementById("uploadPreviewWrap").style.display = "none";
-        document.getElementById("postTitle").value = "Phòng Studio Cửa Sổ Thoáng Hòa Khánh";
-        document.getElementById("postPrice").value = "2500000";
-        document.getElementById("postArea").value = "25";
-        document.getElementById("postAddress").value = "96 Nguyễn Lương Bằng, Hòa Khánh Bắc, Liên Chiểu";
-        document.getElementById("postElec").value = "3500";
-        document.getElementById("postWater").value = "15000";
-        document.getElementById("postImage").value = "images/s-2.jpg";
-        document.getElementById("postImageMode").value = "ORIGINAL";
-        runModerationPipeline();
+      addressInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          clearTimeout(geocodeTimer);
+          if (lastSuggestions.length > 0) {
+            applyPinnedSuggestion(lastSuggestions[0]);
+          } else {
+            fetchAddressSuggestions(true);
+          }
+        }
       });
 
-      // Nút nạp mẫu Vi phạm (FLAGGED)
-      document.getElementById("btnPresetFlagged").addEventListener("click", function () {
-        uploadedDataUrl = null;
-        uploadedFileName = null;
-        uploadedRawFile = null;
+      document.getElementById("btnGeocodeAddress").addEventListener("click", function () {
+        clearTimeout(geocodeTimer);
+        fetchAddressSuggestions(true);
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!suggestionsBox.contains(e.target) && e.target !== addressInput) {
+          suggestionsBox.style.display = "none";
+        }
+      });
+
+      districtSelect.addEventListener("change", function () {
+        if ((addressInput.value || "").trim().length < 3) {
+          var center = DISTRICT_CENTERS[districtSelect.value];
+          if (center && picker && picker.setLocation) picker.setLocation(center[0], center[1]);
+        }
+      });
+
+      // Đổi đơn vị Nước sinh hoạt (m³ / tháng)
+      var serviceInput = document.getElementById("postTrash");
+      var waterUnitSel = document.getElementById("postWaterUnit");
+      var waterInput = document.getElementById("postWater");
+
+      waterUnitSel.addEventListener("change", function () {
+        if (waterUnitSel.value === "month" && Number(waterInput.value) < 30000) {
+          waterInput.value = "50000";
+        } else if (waterUnitSel.value === "m3" && Number(waterInput.value) > 30000) {
+          waterInput.value = "15000";
+        }
+      });
+
+      // Xử lý tải ảnh phòng thực tế (Yêu cầu tối thiểu 3 ảnh)
+      var selectedImageFiles = [];
+      var fileInput = document.getElementById("postImageFile");
+      var previewWrap = document.getElementById("uploadPreviewWrap");
+      var uploadInfo = document.getElementById("uploadFileInfo");
+
+      function renderSelectedImages() {
+        var count = selectedImageFiles.length;
+        if (count === 0) {
+          uploadInfo.textContent = "Chưa chọn ảnh nào (yêu cầu tối thiểu 3 ảnh).";
+          uploadInfo.className = "small text-muted mt-1";
+        } else if (count < 3) {
+          uploadInfo.textContent =
+            "⚠️ Đã chọn " + count + "/3 ảnh — Cần tải thêm ít nhất " + (3 - count) + " ảnh nữa.";
+          uploadInfo.className = "small text-danger font-weight-bold mt-1";
+        } else {
+          uploadInfo.textContent =
+            "✓ Đã chọn " + count + " ảnh phòng (Đạt yêu cầu tối thiểu 3 ảnh).";
+          uploadInfo.className = "small text-success font-weight-bold mt-1";
+        }
+
+        if (!count) {
+          previewWrap.style.display = "none";
+          previewWrap.innerHTML = "";
+          return;
+        }
+        previewWrap.style.display = "flex";
+        previewWrap.innerHTML = selectedImageFiles.map(function (item, idx) {
+          return (
+            '<div class="col-4 mb-2 position-relative">' +
+            '  <img src="' + item.previewUrl + '" class="w-100 rounded border" style="height:86px;object-fit:cover;">' +
+            '  <button type="button" class="btn btn-danger btn-sm" style="position:absolute;top:2px;right:18px;padding:0 6px;line-height:1.2;" onclick="removeSelectedRoomImg(' + idx + ')">&times;</button>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      window.removeSelectedRoomImg = function (idx) {
+        selectedImageFiles.splice(idx, 1);
+        renderSelectedImages();
+      };
+
+      fileInput.addEventListener("change", function () {
+        var files = Array.prototype.slice.call(fileInput.files || []);
+        if (!files.length) return;
+
+        files.forEach(function (file) {
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            selectedImageFiles.push({ file: file, previewUrl: ev.target.result });
+            renderSelectedImages();
+          };
+          reader.readAsDataURL(file);
+        });
         fileInput.value = "";
-        document.getElementById("uploadPreviewWrap").style.display = "none";
-        document.getElementById("postTitle").value = "Phòng Giá Sốc Cọc Giữ Chỗ Gấp";
-        document.getElementById("postPrice").value = "950000";
-        document.getElementById("postArea").value = "30";
-        document.getElementById("postAddress").value = "12 Nguyễn Lương Bằng, Liên Chiểu";
-        document.getElementById("postElec").value = "5500";
-        document.getElementById("postWater").value = "30000";
-        document.getElementById("postImage").value = "images/d-1.jpg";
-        document.getElementById("postImageMode").value = "DUPLICATE";
-        runModerationPipeline();
       });
 
       document.getElementById("postRoomForm").addEventListener("submit", function (e) {
@@ -319,104 +454,84 @@
       });
 
       function runModerationPipeline() {
+        if (selectedImageFiles.length < 3) {
+          if (window.showToast) {
+            window.showToast("Vui lòng tải lên tối thiểu 3 ảnh phòng thực tế (hiện có " + selectedImageFiles.length + "/3 ảnh)!");
+          }
+          return;
+        }
+
         var ams = [];
         document.querySelectorAll('input[name="postAm"]:checked').forEach(function (el) {
           ams.push(el.value);
         });
 
-        var imgMode = document.getElementById("postImageMode").value;
         var formData = {
           title: document.getElementById("postTitle").value,
           type: document.getElementById("postType").value,
           price: Number(document.getElementById("postPrice").value),
           area: Number(document.getElementById("postArea").value),
+          maxOccupants: Number(document.getElementById("postMaxOccupants").value) || 2,
           address: document.getElementById("postAddress").value,
           district: document.getElementById("postDistrict").value,
           lat: Number(document.getElementById("postLat").value),
           lng: Number(document.getElementById("postLng").value),
           electricity: Number(document.getElementById("postElec").value),
-          water: Number(document.getElementById("postWater").value),
-          wifi: Number(document.getElementById("postWifi").value),
-          trash: Number(document.getElementById("postTrash").value),
-          parking: Number(document.getElementById("postParking").value),
-          image: uploadedDataUrl || document.getElementById("postImage").value,
-          uploadedFile: Boolean(uploadedDataUrl),
-          uploadedFileName: uploadedFileName,
-          imageMode: imgMode,
-          exifMode: imgMode === "DUPLICATE" ? "MISSING" : "VALID",
+          water: Number(waterInput.value),
+          waterUnit: waterUnitSel.value,
+          wifi: 0,
+          trash: Math.max(0, Number(serviceInput.value) || 0),
+          parking: 0,
+          uploadedFile: true,
+          uploadedFileName: selectedImageFiles[0].file.name,
           amenities: ams
         };
 
-        var uploadPromise = uploadedRawFile
-          ? window.SmartTroAPI.uploadRoomImage(uploadedRawFile)
-              .then(function (upRes) { return upRes.url; })
-              .catch(function () { return uploadedDataUrl; })
-          : Promise.resolve(uploadedDataUrl || document.getElementById("postImage").value);
-
-        uploadPromise.then(function (finalImageUrl) {
-          formData.image = finalImageUrl;
+        Promise.all(
+          selectedImageFiles.map(function (item) {
+            return window.SmartTroAPI.uploadRoomImage(item.file)
+              .then(function (upRes) { return upRes.url; });
+          })
+        ).then(function (uploadedUrls) {
+          formData.image = uploadedUrls[0];
+          formData.images = uploadedUrls;
           return Promise.resolve(window.SmartTroAPI.createRoom(formData));
         }).then(function (result) {
           renderModerationResult(result);
+        }).catch(function (err) {
+          if (window.showToast) window.showToast("Lỗi đăng tin: " + (err.message || "Không thể tải ảnh"));
         });
-      }
-
-      function renderStepRow(title, checkObj) {
-        var pass = checkObj.passed;
-        return (
-          '<div class="moderation-step-card ' + (pass ? "step-pass" : "step-fail") + '">' +
-          '  <div style="font-size:18px;">' + (pass ? "✅" : "❌") + '</div>' +
-          '  <div>' +
-          '    <div class="font-weight-bold small text-dark">' + title + '</div>' +
-          '    <div class="small ' + (pass ? "text-success" : "text-danger") + '">' + checkObj.detail + '</div>' +
-          '  </div>' +
-          '</div>'
-        );
       }
 
       function renderModerationResult(res) {
         var isActive = res.status === "ACTIVE";
-        var scoreColor = res.trustScore >= 70 ? "#16a34a" : "#dc2626";
+        var banner = document.getElementById("postResultBanner");
+        banner.style.display = "block";
 
-        var html =
-          '<div class="p-3 rounded mb-3 text-center ' + (isActive ? "bg-success" : "bg-danger") + ' text-white">' +
-          '  <div class="small text-uppercase font-weight-bold">Trạng thái tin đăng</div>' +
-          '  <div class="h4 font-weight-bold mb-1">' +
-               (isActive ? "✓ ACTIVE (Hiển thị ngay)" : "🚩 FLAGGED (Chờ hậu kiểm)") +
-          '  </div>' +
-          '  <div class="small">' +
-               (isActive
-                 ? "Tin vượt qua 4 bước kiểm duyệt tự động"
-                 : "Tin đã bị chặn hiển thị và chuyển sang Admin hậu kiểm") +
-          '  </div>' +
-          '</div>' +
+        if (isActive) {
+          banner.innerHTML =
+            '<div class="alert alert-success shadow-sm d-flex justify-content-between align-items-center flex-wrap" style="gap:10px;">' +
+            '  <div><strong>✓ Đăng tin thành công!</strong> Phòng trọ của bạn đã được hiển thị trên bản đồ tìm kiếm.</div>' +
+            '  <div class="d-flex" style="gap:8px;">' +
+            '    <a href="../search.html" class="btn btn-success btn-sm font-weight-bold">Xem trên Tìm kiếm →</a>' +
+            '    <a href="manage.html" class="btn btn-outline-success btn-sm font-weight-bold">Quản lý phòng</a>' +
+            '  </div>' +
+            '</div>';
+        } else {
+          banner.innerHTML =
+            '<div class="alert alert-warning shadow-sm d-flex justify-content-between align-items-center flex-wrap" style="gap:10px;">' +
+            '  <div><strong>⏳ Tin đăng đang chờ kiểm duyệt!</strong> Hệ thống phát hiện ảnh trùng lặp hoặc nội dung cần xác minh thêm trước khi hiển thị.</div>' +
+            '  <a href="manage.html" class="btn btn-warning btn-sm font-weight-bold">Về bảng quản lý phòng →</a>' +
+            '</div>';
+        }
 
-          '<div class="mb-3">' +
-          '  <div class="d-flex justify-content-between small font-weight-bold mb-1">' +
-          '    <span>Điểm tin cậy (Trust Score)</span>' +
-          '    <span style="color:' + scoreColor + ';font-size:15px;">' + res.trustScore + ' / 100 điểm</span>' +
-          '  </div>' +
-          '  <div class="trust-score-meter">' +
-          '    <div class="trust-score-fill" style="width:' + res.trustScore + '%;background:' + scoreColor + ';"></div>' +
-          '  </div>' +
-          '</div>' +
-
-          renderStepRow("Bước 1: Quét từ khóa cấm (Blacklist NLP)", res.checks.keyword) +
-          renderStepRow("Bước 2: Kiểm tra trùng ảnh (Perceptual Hash - pHash)", res.checks.pHash) +
-          renderStepRow("Bước 3: Kiểm tra dữ liệu EXIF Camera & GPS", res.checks.exif) +
-          renderStepRow("Bước 4: Kiểm tra bất thường Giá thuê & Điện/Nước", res.checks.price) +
-
-          '<div class="mt-3 d-flex flex-wrap" style="gap: 8px;">' +
-            (isActive
-              ? '<a href="../search.html" class="btn btn-success btn-sm font-weight-bold flex-fill">Xem trên trang Tìm kiếm →</a>' +
-                '<a href="manage.html" class="btn btn-outline-primary btn-sm font-weight-bold flex-fill">Quản lý phòng của tôi →</a>'
-              : '<a href="manage.html" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill">Xem trong Bảng Chủ trọ →</a>' +
-                '<a href="../admin/review.html" class="btn btn-danger btn-sm font-weight-bold flex-fill">Mở Admin Hậu kiểm →</a>') +
-          '</div>';
-
-        document.getElementById("moderationResultPanel").innerHTML = html;
+        window.scrollTo({ top: 0, behavior: "smooth" });
         if (window.showToast) {
-          window.showToast("Kiểm duyệt hoàn tất: Trạng thái " + res.status + " (" + res.trustScore + " điểm)");
+          window.showToast(
+            isActive
+              ? "✓ Đăng tin phòng trọ thành công!"
+              : "⏳ Tin đăng đã được ghi nhận và đang chờ duyệt!"
+          );
         }
       }
     });

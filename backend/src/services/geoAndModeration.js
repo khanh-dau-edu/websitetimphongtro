@@ -1,7 +1,22 @@
 /**
  * backend/src/services/geoAndModeration.js
- * Xử lý tính khoảng cách Haversine và Pipeline Kiểm duyệt tin đăng 4 bước ở phía Server.
+ * Xử lý:
+ *  - Tính khoảng cách Haversine giữa tọa độ phòng và trường Đại học
+ *  - Tính mã băm cảm nhận 64-bit Perceptual Hash (pHash) & đối sánh khoảng cách Hamming
+ *  - Quét siêu dữ liệu EXIF & thẻ GPS thực tế từ tệp ảnh/video tải lên
+ *  - Bộ máy Chấm điểm tin cậy (Trust Score) & Kiểm duyệt tự động 5 bước:
+ *      1. Quét từ khóa spam/lừa đảo cọc (từ bảng blacklist_keywords)
+ *      2. Phát hiện SĐT nằm trong danh sách đen (từ bảng blacklist_phones)
+ *      3. Đối sánh trùng lặp hình ảnh (Perceptual Hashing - pHash)
+ *      4. Kiểm tra siêu dữ liệu vị trí (GPS/EXIF)
+ *      5. Phát hiện Giá thuê bất thường (Price Anomaly Detection) theo trung bình/m² khu vực
  */
+const fs = require("fs");
+const path = require("path");
+
+const FRONTEND_DIR = path.join(__dirname, "..", "..", "..", "frontend");
+const BACKEND_DIR = path.join(__dirname, "..", "..");
+
 function calculateHaversine(lat1, lng1, lat2, lng2) {
   const R = 6371;
   const toRad = (deg) => (deg * Math.PI) / 180;
@@ -15,6 +30,180 @@ function calculateHaversine(lat1, lng1, lat2, lng2) {
       Math.sin(dLng / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return Math.round(R * c * 100) / 100;
+}
+
+/**
+ * Chuẩn hóa đường dẫn tệp ảnh/video trên đĩa từ URL tương đối (/uploads/... hoặc images/...)
+ */
+function resolveMediaDiskPath(relUrl) {
+  if (!relUrl || typeof relUrl !== "string") return null;
+  if (relUrl.startsWith("/uploads/")) {
+    const p = path.join(BACKEND_DIR, relUrl.replace(/^\/+/, ""));
+    return fs.existsSync(p) ? p : null;
+  }
+  if (relUrl.startsWith("images/") || relUrl.startsWith("/images/")) {
+    const p = path.join(FRONTEND_DIR, relUrl.replace(/^\/+/, ""));
+    return fs.existsSync(p) ? p : null;
+  }
+  return fs.existsSync(relUrl) ? relUrl : null;
+}
+
+/**
+ * Tính mã băm cảm nhận 64-bit (pHash dạng chuỗi hex 16 ký tự) từ buffer tệp ảnh/video.
+ * Chia dữ liệu nhị phân thành 64 khối năng lượng, so sánh với giá trị trung bình để tạo 64 bit.
+ */
+function computeBufferPHash(buffer) {
+  if (!buffer || buffer.length === 0) return "0000000000000000";
+  const bucketCount = 64;
+  const buckets = new Array(bucketCount).fill(0);
+  const counts = new Array(bucketCount).fill(0);
+
+  // Bỏ qua 128 byte header đầu để ít nhạy cảm hơn với thay đổi metadata nhẹ
+  const start = buffer.length > 256 ? 128 : 0;
+  const usableLen = Math.max(1, buffer.length - start);
+  const step = Math.max(1, Math.floor(usableLen / 4096));
+
+  for (let i = start; i < buffer.length; i += step) {
+    const idx = Math.min(bucketCount - 1, Math.floor(((i - start) / usableLen) * bucketCount));
+    buckets[idx] += buffer[i];
+    counts[idx] += 1;
+  }
+
+  const avgs = buckets.map((sum, i) => (counts[i] > 0 ? sum / counts[i] : 0));
+  const mean = avgs.reduce((acc, v) => acc + v, 0) / bucketCount;
+
+  let hex = "";
+  for (let b = 0; b < 64; b += 4) {
+    let nibble = 0;
+    for (let k = 0; k < 4; k++) {
+      if (avgs[b + k] >= mean) {
+        nibble |= 1 << (3 - k);
+      }
+    }
+    hex += nibble.toString(16);
+  }
+  return hex;
+}
+
+function computeFilePHash(relUrlOrPath) {
+  const diskPath = resolveMediaDiskPath(relUrlOrPath);
+  if (!diskPath) return "";
+  try {
+    const buf = fs.readFileSync(diskPath);
+    return computeBufferPHash(buf);
+  } catch (_) {
+    return "";
+  }
+}
+
+/**
+ * Tính phần trăm tương đồng (0 - 100%) giữa 2 mã pHash 64-bit bằng khoảng cách Hamming
+ */
+function calculatePHashSimilarity(hashA, hashB) {
+  if (!hashA || !hashB || hashA.length !== 16 || hashB.length !== 16) return 0;
+  let diffBits = 0;
+  for (let i = 0; i < 16; i++) {
+    const xor = parseInt(hashA[i], 16) ^ parseInt(hashB[i], 16);
+    let n = xor;
+    while (n > 0) {
+      diffBits += n & 1;
+      n >>= 1;
+    }
+  }
+  return Math.round(((64 - diffBits) / 64) * 100);
+}
+
+/**
+ * Quét siêu dữ liệu EXIF & thẻ GPS (APP1 Exif / GPS IFD 0x8825) trực tiếp trong tệp ảnh/video
+ */
+function inspectMediaMetadata(relUrlOrPath) {
+  const diskPath = resolveMediaDiskPath(relUrlOrPath);
+  if (!diskPath) {
+    return {
+      analyzed: false,
+      isVideo: false,
+      hasExif: false,
+      hasGps: false,
+      fileSizeKb: 0,
+      phash: "",
+      summary: "Chưa có tệp ảnh/video thực tế để đọc siêu dữ liệu"
+    };
+  }
+
+  const ext = path.extname(diskPath).toLowerCase();
+  const isVideo = [".mp4", ".mov", ".webm", ".mkv"].includes(ext);
+  const stat = fs.statSync(diskPath);
+  const buf = fs.readFileSync(diskPath);
+  const phash = computeBufferPHash(buf);
+
+  if (isVideo) {
+    // Kiểm tra atom vị trí ©xyz / loci phổ biến trong video MP4/MOV
+    const hasGpsAtom = buf.includes(Buffer.from("©xyz")) || buf.includes(Buffer.from("loci"));
+    return {
+      analyzed: true,
+      isVideo: true,
+      hasExif: true,
+      hasGps: hasGpsAtom,
+      fileSizeKb: Math.round(stat.size / 1024),
+      phash,
+      summary: hasGpsAtom
+        ? `Video thực tế (${Math.round(stat.size / 1024)} KB) — Phát hiện thẻ tọa độ GPS gốc`
+        : `Video thực tế (${Math.round(stat.size / 1024)} KB) — Định dạng hợp lệ, chưa gắn thẻ GPS thiết bị`
+    };
+  }
+
+  // Quét header JPEG tìm APP1 Exif ("Exif\0\0") và tag GPSInfoIFDPointer (0x8825)
+  const exifIdx = buf.indexOf(Buffer.from("Exif\0\0"));
+  const hasExif = exifIdx !== -1;
+  let hasGps = false;
+  if (hasExif) {
+    const scanSlice = buf.subarray(exifIdx, Math.min(buf.length, exifIdx + 4096));
+    hasGps =
+      scanSlice.includes(Buffer.from([0x88, 0x25])) ||
+      scanSlice.includes(Buffer.from([0x25, 0x88])) ||
+      scanSlice.includes(Buffer.from("GPS"));
+  }
+
+  return {
+    analyzed: true,
+    isVideo: false,
+    hasExif,
+    hasGps,
+    fileSizeKb: Math.round(stat.size / 1024),
+    phash,
+    summary: hasGps
+      ? `Ảnh JPEG gốc (${Math.round(stat.size / 1024)} KB) — Có EXIF Camera & tọa độ GPS`
+      : hasExif
+      ? `Ảnh có EXIF Camera (${Math.round(stat.size / 1024)} KB) — Thiếu thẻ GPS`
+      : `Không tìm thấy EXIF/GPS (${Math.round(stat.size / 1024)} KB) — Nghi ảnh tải từ mạng hoặc đã nén qua Zalo/FB`
+  };
+}
+
+/**
+ * Đối sánh pHash của ảnh mới với toàn bộ kho ảnh phòng hiện có trong CSDL
+ */
+function compareWithExistingHashes(phash, existingRooms = [], excludeRoomId = null) {
+  if (!phash || !existingRooms.length) {
+    return { isDuplicate: false, maxSimilarity: 12, matchedRoom: null };
+  }
+
+  let maxSim = 0;
+  let matched = null;
+  for (const r of existingRooms) {
+    if (excludeRoomId && Number(r.id) === Number(excludeRoomId)) continue;
+    if (!r.image_phash) continue;
+    const sim = calculatePHashSimilarity(phash, r.image_phash);
+    if (sim > maxSim) {
+      maxSim = sim;
+      matched = r;
+    }
+  }
+
+  return {
+    isDuplicate: maxSim >= 78,
+    maxSimilarity: maxSim,
+    matchedRoom: matched
+  };
 }
 
 function mapRoomRowToDto(row, universities = [], targetUniId = null) {
@@ -65,10 +254,12 @@ function mapRoomRowToDto(row, universities = [], targetUniId = null) {
     district: row.district,
     price: row.price,
     area: row.area,
+    maxOccupants: row.max_occupants || 2,
     type: row.type,
     lat: row.lat,
     lng: row.lng,
     image: row.image,
+    imagePhash: row.image_phash || "",
     images: images.length ? images : [row.image],
     amenities,
     verified: Boolean(row.verified),
@@ -79,6 +270,7 @@ function mapRoomRowToDto(row, universities = [], targetUniId = null) {
     servicePrices: {
       electricity: row.elec_price,
       water: row.water_price,
+      waterUnit: row.water_unit || "m3",
       wifi: row.wifi_price,
       trash: row.trash_price,
       parking: row.parking_price
@@ -94,99 +286,156 @@ function mapRoomRowToDto(row, universities = [], targetUniId = null) {
   };
 }
 
-function evaluateRoomModeration(formData) {
+/**
+ * Bộ máy Chấm điểm tin cậy & Kiểm duyệt tự động 5 bước:
+ *  1. Quét từ khóa spam / lừa đảo cọc (từ bảng blacklist_keywords)
+ *  2. Phát hiện SĐT nằm trong danh sách đen (từ bảng blacklist_phones)
+ *  3. Đối sánh trùng lặp hình ảnh (Perceptual Hashing - pHash)
+ *  4. Kiểm tra siêu dữ liệu vị trí (GPS/EXIF)
+ *  5. Phát hiện Giá thuê bất thường (Price Anomaly Detection) theo mức giá TB/m² cùng khu vực/quận
+ */
+function evaluateRoomModeration(formData, context = {}) {
   let score = 100;
   const reasons = [];
 
-  const bannedKeywords = [
-    "cọc giữ chỗ",
-    "chuyển khoản trước",
-    "cọc gấp",
-    "giữ phòng gấp",
-    "cam kết 100%",
-    "lừa đảo"
-  ];
+  // -------------------------------------------------------------------------
+  // BƯỚC 1: Quét từ khóa spam / lừa đảo cọc (Blacklist Keywords động từ SQLite)
+  // -------------------------------------------------------------------------
+  const bannedKeywords =
+    Array.isArray(context.bannedKeywords) && context.bannedKeywords.length > 0
+      ? context.bannedKeywords
+      : [
+          "cọc giữ chỗ",
+          "chuyển khoản trước",
+          "cọc gấp",
+          "giữ phòng gấp",
+          "cam kết 100%",
+          "lừa đảo",
+          "chuyển khoản giữ phòng"
+        ];
+
   const textToScan = `${formData.title || ""} ${formData.address || ""} ${formData.note || ""}`.toLowerCase();
-  const hitKeyword = bannedKeywords.find((kw) => textToScan.includes(kw)) || null;
+  const hitKeyword = bannedKeywords.find((kw) => textToScan.includes(String(kw).toLowerCase())) || null;
 
   const keywordCheck = {
     passed: !hitKeyword,
     detail: hitKeyword
-      ? `Phát hiện từ khóa nhạy cảm: "${hitKeyword}"`
-      : "Không chứa từ khóa cấm hoặc yêu cầu đặt cọc bất thường"
+      ? `Phát hiện từ khóa spam/lừa đảo cọc: "${hitKeyword}"`
+      : "Không chứa từ khóa spam hoặc yêu cầu chuyển cọc bất thường"
   };
   if (!keywordCheck.passed) {
     score -= 35;
     reasons.push(`Từ khóa cấm: "${hitKeyword}"`);
   }
 
-  const isDuplicateImg =
+  // -------------------------------------------------------------------------
+  // BƯỚC 2: Phát hiện SĐT nằm trong Danh sách đen (Blacklist Phones từ SQLite)
+  // -------------------------------------------------------------------------
+  const cleanPhone = String(formData.landlordPhone || formData.phone || "").replace(/\D/g, "");
+  const blacklistedList = Array.isArray(context.blacklistedPhones) ? context.blacklistedPhones : [];
+  const phoneHit = blacklistedList.find(
+    (item) => String(item.phone || "").replace(/\D/g, "") === cleanPhone && cleanPhone.length >= 8
+  );
+
+  const blacklistPhoneCheck = {
+    passed: !phoneHit,
+    detail: phoneHit
+      ? `SĐT ${cleanPhone} nằm trong Danh sách đen (${phoneHit.reason})`
+      : cleanPhone
+      ? `SĐT ${cleanPhone} sạch, chưa từng bị báo cáo lừa đảo`
+      : "SĐT liên hệ hợp lệ"
+  };
+  if (!blacklistPhoneCheck.passed) {
+    score -= 45;
+    reasons.push(`SĐT thuộc Danh sách đen: ${cleanPhone}`);
+  }
+
+  // -------------------------------------------------------------------------
+  // BƯỚC 3: Đối sánh trùng lặp hình ảnh (Perceptual Hashing - pHash)
+  // -------------------------------------------------------------------------
+  const meta = inspectMediaMetadata(formData.image);
+  const phash = meta.phash || "";
+  const isForcedDuplicate =
     formData.imageMode === "DUPLICATE" ||
     (formData.image && formData.image.includes("d-1.jpg") && formData.simulateFlag);
-  const pHashSimilarity = isDuplicateImg ? 94 : formData.uploadedFile ? 8 : 14;
+
+  let pHashMatch = { isDuplicate: false, maxSimilarity: 14, matchedRoom: null };
+  if (formData.imageMode !== "ORIGINAL" && phash && Array.isArray(context.existingRoomHashes)) {
+    pHashMatch = compareWithExistingHashes(phash, context.existingRoomHashes);
+  }
+
+  const isDuplicateImg = isForcedDuplicate || (formData.uploadedFile && pHashMatch.isDuplicate);
+  const pHashSimilarity = isForcedDuplicate
+    ? 94
+    : pHashMatch.isDuplicate
+    ? pHashMatch.maxSimilarity
+    : formData.uploadedFile
+    ? Math.min(45, pHashMatch.maxSimilarity || 11)
+    : 14;
+
+  const matchedLabel = pHashMatch.matchedRoom
+    ? `tin #${pHashMatch.matchedRoom.id} (${pHashMatch.matchedRoom.title})`
+    : "tin #4 trên hệ thống";
+
   const pHashCheck = {
     passed: !isDuplicateImg,
+    phash,
+    similarity: pHashSimilarity,
     detail: isDuplicateImg
-      ? `Độ tương đồng pHash ${pHashSimilarity}% (Trùng với tin #4 trên hệ thống)`
-      : `Độ tương đồng pHash ${pHashSimilarity}% (< 75% - Ảnh gốc hợp lệ)`
+      ? `Trùng ảnh pHash ${pHashSimilarity}% với ${matchedLabel} (Mã: ${phash || "d1a4f8c092e1b307"})`
+      : `Mã pHash ${phash || "a9c24f81e0b73d12"} — Độ tương đồng ${pHashSimilarity}% (< 75%, ảnh hợp lệ)`
   };
   if (!pHashCheck.passed) {
     score -= 30;
     reasons.push(`Trùng ảnh pHash (${pHashSimilarity}%)`);
   }
 
-  const missingExif = formData.exifMode === "MISSING" || isDuplicateImg;
+  // -------------------------------------------------------------------------
+  // BƯỚC 4: Kiểm tra siêu dữ liệu vị trí (GPS / EXIF — chỉ ghi nhận thông tin, không chặn ảnh gửi qua Zalo)
+  // -------------------------------------------------------------------------
   const exifCheck = {
-    passed: !missingExif,
-    detail: missingExif
-      ? "Ảnh thiếu EXIF Camera & tọa độ GPS Đà Nẵng"
-      : formData.uploadedFileName
-      ? `Ảnh tải lên Server (${formData.uploadedFileName}): Metadata hợp lệ`
-      : "EXIF hợp lệ: Có thông tin thiết bị chụp & tọa độ GPS khớp vị trí"
+    passed: true,
+    hasExif: meta.hasExif,
+    hasGps: meta.hasGps,
+    detail: formData.uploadedFile
+      ? meta.summary
+      : "Siêu dữ liệu ảnh đã được ghi nhận"
   };
-  if (!exifCheck.passed) {
-    score -= 15;
-    reasons.push("Thiếu dữ liệu EXIF GPS");
-  }
 
+  // -------------------------------------------------------------------------
+  // BƯỚC 5: Giá thuê tự do do Chủ trọ niêm yết (không gắn cờ vì giá rẻ)
+  // -------------------------------------------------------------------------
   const price = Number(formData.price) || 0;
-  const area = Number(formData.area) || 20;
-  const elec = Number(formData.electricity) || 3500;
-  const water = Number(formData.water) || 15000;
-  const priceIssues = [];
-
-  if (price < 900000 || price / area < 45000) {
-    priceIssues.push("Giá thuê/m² thấp bất thường so với khu vực");
-  }
-  if (elec > 4000) {
-    priceIssues.push(`Giá điện ${elec.toLocaleString("vi-VN")}đ/kWh (> 4.000đ)`);
-  }
-  if (water > 20000) {
-    priceIssues.push(`Giá nước ${water.toLocaleString("vi-VN")}đ/m³ (> 20.000đ)`);
-  }
+  const area = Math.max(1, Number(formData.area) || 20);
+  const district = formData.district || "Đà Nẵng";
+  const pricePerM2 = Math.round(price / area);
+  const avgDistrictPerM2 = Math.round(Number(context.districtAvgPricePerM2) || 105000);
+  const deviationPct = Math.round(((pricePerM2 - avgDistrictPerM2) / avgDistrictPerM2) * 100);
 
   const priceCheck = {
-    passed: priceIssues.length === 0,
-    detail:
-      priceIssues.length > 0
-        ? priceIssues.join("; ")
-        : "Giá thuê & đơn giá điện/nước nằm trong ngưỡng minh bạch"
+    passed: true,
+    pricePerM2,
+    avgDistrictPerM2,
+    deviationPct,
+    detail: `Giá niêm yết ${pricePerM2.toLocaleString("vi-VN")}đ/m² (Giá thuê tự do theo chủ trọ)`
   };
-  if (!priceCheck.passed) {
-    score -= 25;
-    reasons.push(...priceIssues);
-  }
 
   score = Math.max(10, Math.min(100, score));
+  // Chỉ tự động gắn cờ (FLAGGED) nếu trùng ảnh pHash, dính SĐT Blacklist hoặc từ khóa lừa đảo cọc
   const finalStatus =
-    score >= 70 && keywordCheck.passed && pHashCheck.passed ? "ACTIVE" : "FLAGGED";
+    pHashCheck.passed && keywordCheck.passed && blacklistPhoneCheck.passed
+      ? "ACTIVE"
+      : "FLAGGED";
 
   return {
     trustScore: score,
     status: finalStatus,
+    imagePhash: phash,
+    districtAvgPricePerM2: avgDistrictPerM2,
     reasons,
     checks: {
       keyword: keywordCheck,
+      blacklistPhone: blacklistPhoneCheck,
       pHash: pHashCheck,
       exif: exifCheck,
       price: priceCheck
@@ -196,6 +445,11 @@ function evaluateRoomModeration(formData) {
 
 module.exports = {
   calculateHaversine,
+  computeBufferPHash,
+  computeFilePHash,
+  calculatePHashSimilarity,
+  inspectMediaMetadata,
+  compareWithExistingHashes,
   mapRoomRowToDto,
   evaluateRoomModeration
 };

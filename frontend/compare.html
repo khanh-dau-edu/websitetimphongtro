@@ -58,19 +58,15 @@
       <!-- Bảng điều chỉnh mức tiêu thụ chung cho cả 3 phòng -->
       <div class="filter-panel mb-4">
         <div class="row align-items-center">
-          <div class="col-md-3 col-6 mb-2">
+          <div class="col-md-4 col-12 mb-2">
             <label>⚡ Điện: <strong id="cmpLblKwh" class="text-danger">120</strong> kWh/tháng</label>
             <input type="range" id="cmpRangeKwh" class="w-100" min="0" max="300" step="10" value="120">
           </div>
-          <div class="col-md-3 col-6 mb-2">
+          <div class="col-md-4 col-12 mb-2">
             <label>💧 Nước: <strong id="cmpLblWater" class="text-primary">6</strong> m³/tháng</label>
             <input type="range" id="cmpRangeWater" class="w-100" min="0" max="20" step="1" value="6">
           </div>
-          <div class="col-md-3 col-6 mb-2">
-            <label>🛵 Số xe: <strong id="cmpLblBikes" class="text-dark">2</strong> xe</label>
-            <input type="range" id="cmpRangeBikes" class="w-100" min="0" max="4" step="1" value="2">
-          </div>
-          <div class="col-md-3 col-6 mb-2">
+          <div class="col-md-4 col-12 mb-2">
             <label>👥 Số người ở: <strong id="cmpLblPeople" class="text-success">2</strong> người</label>
             <input type="range" id="cmpRangePeople" class="w-100" min="1" max="4" step="1" value="2">
           </div>
@@ -122,7 +118,6 @@
 
       var rangeKwh = document.getElementById("cmpRangeKwh");
       var rangeWater = document.getElementById("cmpRangeWater");
-      var rangeBikes = document.getElementById("cmpRangeBikes");
       var rangePeople = document.getElementById("cmpRangePeople");
 
       window.SmartTroAPI.getRooms().then(function (rooms) {
@@ -131,14 +126,38 @@
       });
 
       function renderCompareView() {
-        var compareIds = window.SmartTroAPI.getCompareIds();
-        if (compareIds.length < 2 && allRooms.length >= 3) {
-          compareIds = [allRooms[0].id, allRooms[3].id, allRooms[4].id];
+        var slotContainer = document.getElementById("compareSlotSelectors");
+        var boxesContainer = document.getElementById("compareBoxesContainer");
+
+        if (!allRooms || allRooms.length === 0) {
+          slotContainer.innerHTML = "";
+          boxesContainer.innerHTML =
+            '<div class="alert alert-info w-100 text-center p-4">' +
+            '  <h5 class="font-weight-bold mb-2">Chưa có phòng trọ nào trên hệ thống để so sánh</h5>' +
+            '  <p class="small mb-3">Khi Chủ trọ đăng tin phòng mới, bạn có thể nhấn <strong>+ So sánh</strong> để đối chiếu tổng chi phí điện, nước thực tế.</p>' +
+            '  <a href="search.html" class="btn btn-primary btn-sm font-weight-bold">Đi tới trang Tìm phòng →</a>' +
+            '</div>';
+          return;
+        }
+
+        var compareIds = window.SmartTroAPI.getCompareIds().filter(function (id) {
+          return allRooms.some(function (r) { return Number(r.id) === Number(id); });
+        });
+
+        if (compareIds.length === 0) {
+          slotContainer.innerHTML = "";
+          boxesContainer.innerHTML =
+            '<div class="alert alert-info w-100 text-center p-4">' +
+            '  <h5 class="font-weight-bold mb-2">Bạn chưa lưu phòng nào để so sánh</h5>' +
+            '  <p class="small mb-3">Hãy vào trang <strong>Tìm phòng</strong> và bấm nút <strong>+ So sánh</strong> ở 2–3 phòng bạn quan tâm.</p>' +
+            '  <a href="search.html" class="btn btn-warning btn-sm font-weight-bold">🔍 Tìm & Lưu phòng so sánh →</a>' +
+            '</div>';
+          return;
         }
 
         var selectedRooms = compareIds.map(function (id) {
-          return allRooms.find(function (r) { return Number(r.id) === Number(id); }) || allRooms[0];
-        });
+          return allRooms.find(function (r) { return Number(r.id) === Number(id); });
+        }).filter(Boolean);
 
         // Render ô chọn đổi phòng cho từng cột
         var selectorsHtml = selectedRooms.map(function (selRoom, idx) {
@@ -174,13 +193,11 @@
         var usage = {
           kwh: Number(rangeKwh.value),
           waterM3: Number(rangeWater.value),
-          bikes: Number(rangeBikes.value),
           people: Number(rangePeople.value)
         };
 
         document.getElementById("cmpLblKwh").textContent = usage.kwh;
         document.getElementById("cmpLblWater").textContent = usage.waterM3;
-        document.getElementById("cmpLblBikes").textContent = usage.bikes;
         document.getElementById("cmpLblPeople").textContent = usage.people;
 
         // Tính chi phí từng phòng và tìm phòng có tổng chi phí thực tế thấp nhất
@@ -219,9 +236,10 @@
             '        <li><span>🏠 Giá thuê gốc:</span> <strong>' + fmt(c.baseRent) + '</strong></li>' +
             '        <li><span>⚡ Tiền điện (' + usage.kwh + ' kWh):</span> <strong>' + fmt(c.electricityCost) +
                        (sp.electricity > 4000 ? ' ⚠️' : '') + '</strong></li>' +
-            '        <li><span>💧 Tiền nước (' + usage.waterM3 + ' m³):</span> <strong>' + fmt(c.waterCost) +
-                       (sp.water > 20000 ? ' ⚠️' : '') + '</strong></li>' +
-            '        <li><span>📶 Wifi + Rác + Xe:</span> <strong>' + fmt(c.otherServicesCost) + '</strong></li>' +
+            '        <li><span>💧 Tiền nước (' + (sp.waterUnit === "month" ? "trọn gói/tháng" : usage.waterM3 + " m³") + '):</span> <strong>' + fmt(c.waterCost) +
+                       (((sp.waterUnit !== "month" && sp.water > 20000) || (sp.waterUnit === "month" && sp.water > 200000)) ? ' ⚠️' : '') + '</strong></li>' +
+            '        <li><span>🧹 Tiền dịch vụ:</span> <strong>' + (Number(sp.trash) === 0 ? "Miễn phí" : fmt(sp.trash)) + '</strong></li>' +
+            '        <li><span>👥 Số người tối đa:</span> <strong>' + (r.maxOccupants || 2) + ' người</strong></li>' +
             '        <li><span>📐 Diện tích:</span> <strong>' + r.area + ' m² (' + r.type + ')</strong></li>' +
             '        <li><span>📍 Khoảng cách:</span> <strong>' + r.distanceKm + ' km tới ' + r.refUniName + '</strong></li>' +
             '      </ul>' +
@@ -240,7 +258,7 @@
         document.getElementById("compareBoxesContainer").innerHTML = boxesHtml;
       }
 
-      [rangeKwh, rangeWater, rangeBikes, rangePeople].forEach(function (inp) {
+      [rangeKwh, rangeWater, rangePeople].forEach(function (inp) {
         inp.addEventListener("input", renderCompareView);
       });
     });

@@ -491,6 +491,14 @@
     });
   }
 
+  function getEkycRequests() {
+    return apiRequest("/ekyc").catch(function () {
+      return fetchStaticJson("flagged.json").then(function (d) {
+        return d.ekycRequests || [];
+      });
+    });
+  }
+
   function getFlaggedData() {
     return apiRequest("/admin/moderation").catch(function () {
       return fetchStaticJson("flagged.json");
@@ -522,15 +530,122 @@
     });
   }
 
-  // Quản lý danh sách lưu so sánh phòng ở phía trình duyệt
+  // Quản lý Tài khoản Người dùng (Admin)
+  function getUsers() {
+    return apiRequest("/users");
+  }
+
+  function updateUserStatus(userId, status) {
+    return apiRequest("/users/" + encodeURIComponent(userId) + "/status", {
+      method: "PATCH",
+      body: { status: status }
+    });
+  }
+
+  function updateUserVerify(userId, verifiedEkyc) {
+    return apiRequest("/users/" + encodeURIComponent(userId), {
+      method: "PUT",
+      body: { verifiedEkyc: Boolean(verifiedEkyc) }
+    });
+  }
+
+  function deleteUser(userId) {
+    return apiRequest("/users/" + encodeURIComponent(userId), {
+      method: "DELETE"
+    });
+  }
+
+  // Quản lý Bộ lọc Danh sách đen (SĐT & Từ khóa spam/cọc)
+  function getBlacklist() {
+    return apiRequest("/admin/blacklist");
+  }
+
+  function addBlacklistPhone(phone, reason) {
+    return apiRequest("/admin/blacklist/phones", {
+      method: "POST",
+      body: { phone: phone, reason: reason }
+    });
+  }
+
+  function deleteBlacklistPhone(id) {
+    return apiRequest("/admin/blacklist/phones/" + encodeURIComponent(id), {
+      method: "DELETE"
+    });
+  }
+
+  function addBlacklistKeyword(keyword, category) {
+    return apiRequest("/admin/blacklist/keywords", {
+      method: "POST",
+      body: { keyword: keyword, category: category }
+    });
+  }
+
+  function deleteBlacklistKeyword(id) {
+    return apiRequest("/admin/blacklist/keywords/" + encodeURIComponent(id), {
+      method: "DELETE"
+    });
+  }
+
+  // Tìm bạn ở ghép (dành cho Người thuê - bảo mật ảnh Hợp đồng thuê phòng)
+  function getRoommatePosts(filters) {
+    var params = new URLSearchParams();
+    if (filters && filters.district && filters.district !== "ALL") params.set("district", filters.district);
+    if (filters && filters.gender && filters.gender !== "ALL") params.set("gender", filters.gender);
+    var qs = params.toString();
+    return apiRequest("/roommates" + (qs ? "?" + qs : ""));
+  }
+
+  function getMyRoommatePosts() {
+    return apiRequest("/roommates/mine");
+  }
+
+  function getAdminRoommatePosts() {
+    return apiRequest("/admin/roommates");
+  }
+
+  function createRoommatePost(payload) {
+    return apiRequest("/roommates", {
+      method: "POST",
+      body: payload
+    });
+  }
+
+  function updateRoommateStatus(id, status) {
+    return apiRequest("/roommates/" + encodeURIComponent(id) + "/status", {
+      method: "PATCH",
+      body: { status: status }
+    });
+  }
+
+  function deleteRoommatePost(id) {
+    return apiRequest("/roommates/" + encodeURIComponent(id), {
+      method: "DELETE"
+    });
+  }
+
+  function getCompareStorageKey() {
+    var user =
+      window.SmartTroAuth && window.SmartTroAuth.getCurrentUser
+        ? window.SmartTroAuth.getCurrentUser()
+        : null;
+    if (user && (user.id || user.email)) {
+      return STORAGE_KEYS.COMPARE_IDS + "_u_" + (user.id || user.email);
+    }
+    return STORAGE_KEYS.COMPARE_IDS + "_guest";
+  }
+
+  // Quản lý danh sách lưu so sánh phòng ở phía trình duyệt (tách biệt theo từng tài khoản)
   function getCompareIds() {
-    var parsed = safeReadJson(STORAGE_KEYS.COMPARE_IDS, null);
-    if (!parsed || !Array.isArray(parsed)) return [1, 4, 5];
+    var key = getCompareStorageKey();
+    var parsed = safeReadJson(key, null);
+    if (!parsed || !Array.isArray(parsed)) {
+      return [];
+    }
     return parsed;
   }
 
   function setCompareIds(ids) {
-    localStorage.setItem(STORAGE_KEYS.COMPARE_IDS, JSON.stringify(ids));
+    localStorage.setItem(getCompareStorageKey(), JSON.stringify(ids));
     if (window.SmartTroAuth && window.SmartTroAuth.updateCompareBadge) {
       window.SmartTroAuth.updateCompareBadge();
     }
@@ -723,6 +838,7 @@
     getViolationReports: getViolationReports,
     updateReportStatus: updateReportStatus,
     submitEkycRequest: submitEkycRequest,
+    getEkycRequests: getEkycRequests,
     getCompareIds: getCompareIds,
     toggleCompareRoom: toggleCompareRoom,
     replaceCompareSlot: replaceCompareSlot,
@@ -730,6 +846,21 @@
     updateFlaggedStatus: updateFlaggedStatus,
     updateEkycStatus: updateEkycStatus,
     resetAdminDemoData: resetAdminDemoData,
+    getUsers: getUsers,
+    updateUserStatus: updateUserStatus,
+    updateUserVerify: updateUserVerify,
+    deleteUser: deleteUser,
+    getBlacklist: getBlacklist,
+    addBlacklistPhone: addBlacklistPhone,
+    deleteBlacklistPhone: deleteBlacklistPhone,
+    addBlacklistKeyword: addBlacklistKeyword,
+    deleteBlacklistKeyword: deleteBlacklistKeyword,
+    getRoommatePosts: getRoommatePosts,
+    getMyRoommatePosts: getMyRoommatePosts,
+    getAdminRoommatePosts: getAdminRoommatePosts,
+    createRoommatePost: createRoommatePost,
+    updateRoommateStatus: updateRoommateStatus,
+    deleteRoommatePost: deleteRoommatePost,
     renderRoomCard: renderRoomCard
   };
 })(window);

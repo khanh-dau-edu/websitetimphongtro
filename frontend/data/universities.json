@@ -45,6 +45,15 @@
     "lng": 108.2212
   },
   {
+    "id": "uni-ktdn",
+    "name": "ĐH Kiến trúc Đà Nẵng (DAU)",
+    "shortName": "ĐH Kiến trúc",
+    "address": "566 Núi Thành, Hòa Cường Nam, Hải Châu, Đà Nẵng",
+    "district": "Hải Châu",
+    "lat": 16.0324,
+    "lng": 108.2217
+  },
+  {
     "id": "uni-vku",
     "name": "ĐH CNTT & TT Việt Hàn (VKU)",
     "shortName": "ĐH Việt Hàn VKU",

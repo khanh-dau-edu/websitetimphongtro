@@ -28,6 +28,17 @@ function getDb() {
   const schemaSql = fs.readFileSync(SCHEMA_PATH, "utf8");
   _db.exec(schemaSql);
 
+  // Tự động nâng cấp cột mới nếu CSDL cũ chưa có (không làm mất dữ liệu hiện tại)
+  try {
+    _db.exec("ALTER TABLE rooms ADD COLUMN water_unit TEXT NOT NULL DEFAULT 'm3';");
+  } catch (_) {}
+  try {
+    _db.exec("ALTER TABLE rooms ADD COLUMN max_occupants INTEGER NOT NULL DEFAULT 2;");
+  } catch (_) {}
+  try {
+    _db.exec("ALTER TABLE ekyc_requests ADD COLUMN cccd_back_image_url TEXT DEFAULT '';");
+  } catch (_) {}
+
   return _db;
 }
 

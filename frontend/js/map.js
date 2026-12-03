@@ -47,15 +47,56 @@
     });
   }
 
+  // Gắn lớp nền bản đồ chi tiết Google Maps Tiếng Việt (Đường phố + Vệ tinh + OSM)
+  function attachDetailedBaseLayers(map) {
+    var googleStreets = L.tileLayer(
+      "https://mt{s}.google.com/vt/lyrs=m&hl=vi&x={x}&y={y}&z={z}",
+      {
+        subdomains: ["0", "1", "2", "3"],
+        maxZoom: 21,
+        attribution: "&copy; Google Maps"
+      }
+    );
+
+    var googleHybrid = L.tileLayer(
+      "https://mt{s}.google.com/vt/lyrs=y&hl=vi&x={x}&y={y}&z={z}",
+      {
+        subdomains: ["0", "1", "2", "3"],
+        maxZoom: 21,
+        attribution: "&copy; Google Satellite"
+      }
+    );
+
+    var osmLayer = L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }
+    );
+
+    googleStreets.addTo(map);
+
+    L.control
+      .layers(
+        {
+          "🗺️ Google Đường phố": googleStreets,
+          "🛰️ Google Vệ tinh": googleHybrid,
+          "🌐 OpenStreetMap": osmLayer
+        },
+        null,
+        { position: "topright", collapsed: true }
+      )
+      .addTo(map);
+  }
+
   // Khởi tạo bản đồ trang Tìm kiếm (search.html)
   function initSearchMap(containerId) {
     var el = document.getElementById(containerId);
     if (!el || typeof L === "undefined") return null;
 
-    _searchMap = L.map(containerId).setView([16.065, 108.19], 13);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(_searchMap);
+    _searchMap = L.map(containerId, { maxZoom: 21 }).setView([16.0544, 108.2022], 13);
+    attachDetailedBaseLayers(_searchMap);
 
     _markerLayerGroup = L.layerGroup().addTo(_searchMap);
     return _searchMap;
@@ -165,10 +206,8 @@
     var el = document.getElementById(containerId);
     if (!el || typeof L === "undefined" || !room) return null;
 
-    var map = L.map(containerId).setView([room.lat, room.lng], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+    var map = L.map(containerId, { maxZoom: 21 }).setView([room.lat, room.lng], 16);
+    attachDetailedBaseLayers(map);
 
     var roomIcon = createPriceBadgeIcon(
       "🏠 " + (room.price / 1000000).toFixed(1) + " tr",
@@ -210,10 +249,8 @@
     var lat = Number(initialLat) || 16.0738;
     var lng = Number(initialLng) || 108.1499;
 
-    var map = L.map(containerId).setView([lat, lng], 14);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+    var map = L.map(containerId, { maxZoom: 21 }).setView([lat, lng], 16);
+    attachDetailedBaseLayers(map);
 
     var marker = L.marker([lat, lng], { draggable: true }).addTo(map);
     marker.bindPopup("Kéo marker hoặc click bản đồ để chọn vị trí phòng").openPopup();
@@ -251,10 +288,8 @@
     var el = document.getElementById(containerId);
     if (!el || typeof L === "undefined") return null;
 
-    var map = L.map(containerId).setView([16.0544, 108.2022], 12);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap"
-    }).addTo(map);
+    var map = L.map(containerId, { maxZoom: 21 }).setView([16.0544, 108.2022], 12);
+    attachDetailedBaseLayers(map);
 
     if (window.SmartTroAPI) {
       window.SmartTroAPI.getUniversities().then(function (unis) {

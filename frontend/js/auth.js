@@ -204,6 +204,7 @@
     var items = [
       { label: "Trang chủ", href: basePath + "index.html", key: "index.html" },
       { label: "Tìm phòng", href: basePath + "search.html", key: "search.html" },
+      { label: "Ở ghép", href: basePath + "roommates.html", key: "roommates.html" },
       {
         label: "So sánh",
         href: basePath + "compare.html",
@@ -274,7 +275,7 @@
     var role = user ? user.role : "guest";
     var compareCount = window.SmartTroAPI
       ? window.SmartTroAPI.getCompareIds().length
-      : 3;
+      : 0;
 
     var currentPath = window.location.pathname.replace(/\\/g, "/");
     var menuItems = getMenuItems(role, base, compareCount);
@@ -307,14 +308,14 @@
       if (user) {
         userOptionHtml =
           '<div class="User_option">' +
-          '  <span class="user-role-pill">' +
+          '  <a href="' + base + 'profile.html" class="user-role-pill" title="Xem hồ sơ cá nhân" style="text-decoration:none;">' +
           '    <span class="role-tag">' +
           (ROLE_LABELS[user.role] || "Thành viên") +
           "</span>" +
           '    <span class="user-name-text">' +
           user.name +
           "</span>" +
-          "  </span>" +
+          "  </a>" +
           '  <a href="javascript:void(0)" onclick="window.SmartTroAuth.logout()" class="btn-nav-auth btn-nav-login">Đăng xuất</a>' +
           "</div>";
       } else {
@@ -345,6 +346,7 @@
           "</a>";
       });
       if (user) {
+        overlayHtml += '<a href="' + base + 'profile.html">👤 Hồ sơ cá nhân</a>';
         overlayHtml +=
           '<a href="javascript:void(0)" onclick="window.SmartTroAuth.logout()" style="color:#f9bc16;">Đăng xuất (' +
           (ROLE_LABELS[user.role] || user.name) +
@@ -367,6 +369,7 @@
     ROLE_LABELS: ROLE_LABELS,
     getCurrentUser: getCurrentUser,
     getToken: getToken,
+    saveAuthSession: saveAuthSession,
     getRedirectUrlByRole: getRedirectUrlByRole,
     login: login,
     register: register,

@@ -14,6 +14,8 @@ const { seedDatabase } = require("../db/seed");
 const { signToken, optionalAuth, requireAuth, requireRole } = require("../middleware/auth");
 const {
   calculateHaversine,
+  inspectMediaMetadata,
+  compareWithExistingHashes,
   mapRoomRowToDto,
   evaluateRoomModeration
 } = require("../services/geoAndModeration");
@@ -30,14 +32,15 @@ const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname || ".jpg").toLowerCase() || ".jpg";
-    const safeExt = [".jpg", ".jpeg", ".png", ".webp", ".gif"].includes(ext) ? ext : ".jpg";
-    cb(null, `room-${Date.now()}-${Math.floor(100 + Math.random() * 900)}${safeExt}`);
+    const allowedExts = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf", ".mp4", ".mov", ".webm"];
+    const safeExt = allowedExts.includes(ext) ? ext : ".jpg";
+    cb(null, `media-${Date.now()}-${Math.floor(100 + Math.random() * 900)}${safeExt}`);
   }
 });
 
 const upload = multer({
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 }
+  limits: { fileSize: 20 * 1024 * 1024 }
 });
 
 function loadUniversities() {
@@ -61,6 +64,7 @@ function mapUserRow(u) {
     phone: u.phone,
     role: u.role,
     verifiedEkyc: Boolean(u.verified_ekyc),
+    status: u.status || "ACTIVE",
     createdAt: u.created_at
   };
 }
@@ -115,8 +119,13 @@ function mapReportRow(rp) {
 
 function mapEkycRow(ek) {
   if (!ek) return null;
+  let exifGps = {};
+  let phashReport = {};
+  try { exifGps = JSON.parse(ek.exif_gps_json || "{}"); } catch (_) {}
+  try { phashReport = JSON.parse(ek.phash_report_json || "{}"); } catch (_) {}
   return {
     id: ek.id,
+    landlordId: ek.landlord_id,
     landlordName: ek.landlord_name,
     phone: ek.phone,
     cccdNumber: ek.cccd_number,
@@ -124,6 +133,14 @@ function mapEkycRow(ek) {
     faceMatchScore: ek.face_match_score,
     ocrStatus: ek.ocr_status,
     propertyDoc: ek.property_doc,
+    cccdImageUrl: ek.cccd_image_url || "",
+    cccdBackImageUrl: ek.cccd_back_image_url || "",
+    ownershipDocUrl: ek.ownership_doc_url || "",
+    roomMediaUrl: ek.room_media_url || "",
+    roomMediaType: ek.room_media_type || "image",
+    exifGps,
+    phashCode: ek.phash_code || "",
+    phashReport,
     status: ek.status,
     submittedAt: ek.submitted_at
   };
@@ -169,8 +186,120 @@ function filterRoomDtos(rooms, query) {
 }
 
 // ===========================================================================
-// 1. HEALTH CHECK & UPLOAD
+// 1. HEALTH CHECK, GEOCODING AUTOCOMPLETE & UPLOAD
 // ===========================================================================
+function detectDaNangDistrict(text) {
+  const s = String(text || "").toLowerCase();
+  if (s.includes("liên chiểu") || s.includes("hòa khánh") || s.includes("hòa minh") || s.includes("hải vân")) return "Liên Chiểu";
+  if (s.includes("ngũ hành sơn") || s.includes("mỹ an") || s.includes("khuê mỹ") || s.includes("hòa hải") || s.includes("hòa quý")) return "Ngũ Hành Sơn";
+  if (s.includes("thanh khê") || s.includes("thạc gián") || s.includes("xuân hà") || s.includes("chính gián")) return "Thanh Khê";
+  if (s.includes("sơn trà") || s.includes("an hải") || s.includes("mân thái") || s.includes("phước mỹ") || s.includes("thọ quang")) return "Sơn Trà";
+  if (s.includes("cẩm lệ") || s.includes("khuê trung") || s.includes("hòa xuân") || s.includes("hòa thọ") || s.includes("hòa an")) return "Cẩm Lệ";
+  if (s.includes("hòa vang") || s.includes("hòa tiến") || s.includes("hòa châu") || s.includes("hòa phong") || s.includes("hòa nhơn")) return "Hòa Vang";
+  if (s.includes("hải châu") || s.includes("hòa cường") || s.includes("hòa thuận") || s.includes("bình hiên") || s.includes("nam dương") || s.includes("thạch thang")) return "Hải Châu";
+  return null;
+}
+
+router.get("/geocode/suggest", async (req, res) => {
+  const rawQ = String(req.query.q || "").trim();
+  if (rawQ.length < 2) {
+    return res.json([]);
+  }
+
+  const hasCity = /đà nẵng|da nang/i.test(rawQ);
+  const queryDaNang = hasCity ? rawQ : `${rawQ}, Đà Nẵng`;
+
+  try {
+    const [photonRes, nomRes] = await Promise.all([
+      fetch(
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(queryDaNang)}&lat=16.0544&lon=108.2022&limit=6`
+      )
+        .then((r) => (r.ok ? r.json() : { features: [] }))
+        .catch(() => ({ features: [] })),
+      fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=vn&viewbox=107.95,16.22,108.35,15.90&bounded=1&addressdetails=1&q=${encodeURIComponent(queryDaNang)}`,
+        {
+          headers: {
+            "User-Agent": "SmartTroDaNang/1.0 (hotro@trothongminh.vn)",
+            "Accept-Language": "vi"
+          }
+        }
+      )
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => [])
+    ]);
+
+    const candidates = [];
+
+    // 1. Gom kết quả từ Photon (ưu tiên nếu có số nhà / POI khớp trong Đà Nẵng)
+    for (const f of photonRes.features || []) {
+      const coords = (f.geometry && f.geometry.coordinates) || [];
+      const lng = Number(coords[0]);
+      const lat = Number(coords[1]);
+      if (!(lat >= 15.90 && lat <= 16.22 && lng >= 107.95 && lng <= 108.35)) continue;
+      const p = f.properties || {};
+      const parts = [p.housenumber, p.name, p.street, p.district, p.city || "Đà Nẵng"].filter(Boolean);
+      const uniqueParts = parts.filter((v, i, arr) => arr.indexOf(v) === i);
+      const label = uniqueParts.slice(0, 3).join(", ");
+      const fullText = uniqueParts.join(", ");
+      const hasHouseNum = Boolean(p.housenumber || /^\d+/.test(p.name || ""));
+      candidates.push({
+        label,
+        subLabel: fullText,
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
+        district: detectDaNangDistrict(fullText) || "Hải Châu",
+        score: hasHouseNum ? 100 : 75
+      });
+    }
+
+    // 2. Gom kết quả từ Nominatim (có chi tiết Phường/Quận Đà Nẵng)
+    for (const item of Array.isArray(nomRes) ? nomRes : []) {
+      const lat = Number(item.lat);
+      const lng = Number(item.lon);
+      if (!(lat >= 15.90 && lat <= 16.22 && lng >= 107.95 && lng <= 108.35)) continue;
+      const addr = item.address || {};
+      const cleanParts = String(item.display_name || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter((s) => s && !/^5\d{4}$/.test(s) && s !== "Việt Nam");
+      const label = cleanParts.slice(0, 3).join(", ");
+      const hasHouseNum = Boolean(addr.house_number || /^\d+/.test(cleanParts[0] || ""));
+      candidates.push({
+        label,
+        subLabel: cleanParts.join(", "),
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
+        district: detectDaNangDistrict(item.display_name) || "Hải Châu",
+        score: hasHouseNum ? 105 : 80
+      });
+    }
+
+    // Sắp xếp ưu tiên điểm khớp số nhà cao nhất & loại trùng tọa độ quá gần (< 40m)
+    candidates.sort((a, b) => b.score - a.score);
+    const deduped = [];
+    for (const c of candidates) {
+      const isNearDup = deduped.some(
+        (d) => Math.abs(d.lat - c.lat) < 0.00035 && Math.abs(d.lng - c.lng) < 0.00035
+      );
+      if (!isNearDup) {
+        deduped.push({
+          label: c.label,
+          subLabel: c.subLabel,
+          lat: c.lat,
+          lng: c.lng,
+          district: c.district
+        });
+      }
+      if (deduped.length >= 6) break;
+    }
+
+    return res.json(deduped);
+  } catch (err) {
+    return res.json([]);
+  }
+});
+
 router.get("/health", (_req, res) => {
   res.json({
     ok: true,
@@ -190,12 +319,30 @@ router.get("/health", (_req, res) => {
 
 router.post("/upload", optionalAuth, upload.single("image"), (req, res) => {
   if (!req.file) {
-    return res.status(400).json({ error: "Không tìm thấy tệp ảnh tải lên." });
+    return res.status(400).json({ error: "Không tìm thấy tệp ảnh/video tải lên." });
   }
+  const relUrl = `/uploads/${req.file.filename}`;
+  const meta = inspectMediaMetadata(relUrl);
+  const existingRooms = db.queryAll("SELECT id, code, title, image_phash FROM rooms WHERE image_phash != ''");
+  const pHashMatch = compareWithExistingHashes(meta.phash, existingRooms);
+
   return res.status(201).json({
-    url: `/uploads/${req.file.filename}`,
+    url: relUrl,
     fileName: req.file.originalname,
-    size: req.file.size
+    size: req.file.size,
+    isVideo: meta.isVideo,
+    phash: meta.phash,
+    exifGps: {
+      hasExif: meta.hasExif,
+      hasGps: meta.hasGps,
+      summary: meta.summary
+    },
+    pHashCheck: {
+      isDuplicate: pHashMatch.isDuplicate,
+      maxSimilarity: pHashMatch.maxSimilarity,
+      matchedRoomTitle: pHashMatch.matchedRoom ? pHashMatch.matchedRoom.title : null,
+      matchedRoomId: pHashMatch.matchedRoom ? pHashMatch.matchedRoom.id : null
+    }
   });
 });
 
@@ -203,31 +350,21 @@ router.post("/upload", optionalAuth, upload.single("image"), (req, res) => {
 // 2. AUTHENTICATION (JWT + bcrypt)
 // ===========================================================================
 router.post("/auth/login", (req, res) => {
-  const { email, password, role } = req.body || {};
+  const { email, password } = req.body || {};
   const cleanEmail = String(email || "").trim().toLowerCase();
-  const chosenRole = ["tenant", "landlord", "admin"].includes(role) ? role : "tenant";
 
-  let userRow = cleanEmail
+  const userRow = cleanEmail
     ? db.queryOne("SELECT * FROM users WHERE LOWER(email) = ?", [cleanEmail])
     : null;
 
-  if (
-    (!userRow || (cleanEmail === "sinhvien@dut.udn.vn" && userRow.role !== chosenRole)) &&
-    [
-      "sinhvien@dut.udn.vn",
-      "tenant@trothongminh.vn",
-      "landlord@trothongminh.vn",
-      "admin@trothongminh.vn",
-      "tenant@smarttro.vn",
-      "landlord@smarttro.vn",
-      "admin@smarttro.vn"
-    ].includes(cleanEmail)
-  ) {
-    userRow = db.queryOne("SELECT * FROM users WHERE role = ? ORDER BY id ASC LIMIT 1", [chosenRole]);
-  }
-
   if (!userRow) {
     return res.status(401).json({ error: "Email chưa được đăng ký trên hệ thống." });
+  }
+
+  if (userRow.status === "LOCKED") {
+    return res.status(403).json({
+      error: "Tài khoản này đã bị Quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ."
+    });
   }
 
   const validPass = bcrypt.compareSync(String(password || ""), userRow.password_hash);
@@ -254,7 +391,7 @@ router.post("/auth/register", (req, res) => {
     return res.status(409).json({ error: "Email này đã được sử dụng. Vui lòng đăng nhập!" });
   }
 
-  const chosenRole = ["tenant", "landlord", "admin"].includes(role) ? role : "tenant";
+  const chosenRole = ["tenant", "landlord"].includes(role) ? role : "tenant";
   const hash = bcrypt.hashSync(String(password || "123456"), 10);
   const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
 
@@ -274,24 +411,60 @@ router.post("/auth/register", (req, res) => {
 });
 
 router.get("/auth/me", requireAuth, (req, res) => {
-  res.json({ user: req.user });
+  const freshRow = db.queryOne("SELECT * FROM users WHERE id = ?", [req.user.id]);
+  if (!freshRow) {
+    return res.status(404).json({ error: "Không tìm thấy tài khoản." });
+  }
+  return res.json({ user: mapUserRow(freshRow) });
+});
+
+router.put("/auth/profile", requireAuth, (req, res) => {
+  const existing = db.queryOne("SELECT * FROM users WHERE id = ?", [req.user.id]);
+  if (!existing) {
+    return res.status(404).json({ error: "Không tìm thấy tài khoản." });
+  }
+  const b = req.body || {};
+  const nextName = b.name && String(b.name).trim() ? String(b.name).trim() : existing.name;
+  const nextPhone = b.phone !== undefined ? String(b.phone).trim() : existing.phone;
+  let nextHash = existing.password_hash;
+
+  if (b.newPassword && String(b.newPassword).trim().length > 0) {
+    if (String(b.newPassword).trim().length < 6) {
+      return res.status(400).json({ error: "Mật khẩu mới phải có tối thiểu 6 ký tự." });
+    }
+    if (!b.currentPassword || !bcrypt.compareSync(String(b.currentPassword), existing.password_hash)) {
+      return res.status(400).json({ error: "Mật khẩu hiện tại không chính xác." });
+    }
+    nextHash = bcrypt.hashSync(String(b.newPassword).trim(), 10);
+  }
+
+  db.execute(
+    "UPDATE users SET name = ?, phone = ?, password_hash = ? WHERE id = ?",
+    [nextName, nextPhone, nextHash, existing.id]
+  );
+
+  const updatedUser = mapUserRow(db.queryOne("SELECT * FROM users WHERE id = ?", [existing.id]));
+  return res.json({
+    user: updatedUser,
+    token: signToken(updatedUser)
+  });
 });
 
 // ===========================================================================
 // 3. USERS - FULL CRUD (Create, Read, Update, Delete)
 // ===========================================================================
-router.get("/users", optionalAuth, (_req, res) => {
+router.get("/users", requireAuth, requireRole(["admin"]), (_req, res) => {
   const rows = db.queryAll("SELECT * FROM users ORDER BY id DESC");
   res.json(rows.map(mapUserRow));
 });
 
-router.get("/users/:id", optionalAuth, (req, res) => {
+router.get("/users/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const row = db.queryOne("SELECT * FROM users WHERE id = ?", [Number(req.params.id) || -1]);
   if (!row) return res.status(404).json({ error: "Không tìm thấy người dùng." });
   return res.json(mapUserRow(row));
 });
 
-router.post("/users", optionalAuth, (req, res) => {
+router.post("/users", requireAuth, requireRole(["admin"]), (req, res) => {
   const { name, email, phone, password, role, verifiedEkyc } = req.body || {};
   const cleanEmail = String(email || "").trim().toLowerCase();
   if (!name || !cleanEmail) {
@@ -301,7 +474,7 @@ router.post("/users", optionalAuth, (req, res) => {
   if (dup) {
     return res.status(409).json({ error: "Email đã tồn tại." });
   }
-  const chosenRole = ["tenant", "landlord", "admin"].includes(role) ? role : "tenant";
+  const chosenRole = ["tenant", "landlord"].includes(role) ? role : "tenant";
   const hash = bcrypt.hashSync(String(password || "123456"), 10);
   const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
 
@@ -314,7 +487,7 @@ router.post("/users", optionalAuth, (req, res) => {
   return res.status(201).json(mapUserRow(row));
 });
 
-router.put("/users/:id", optionalAuth, (req, res) => {
+router.put("/users/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const id = Number(req.params.id) || -1;
   const existing = db.queryOne("SELECT * FROM users WHERE id = ?", [id]);
   if (!existing) return res.status(404).json({ error: "Không tìm thấy người dùng để cập nhật." });
@@ -325,21 +498,41 @@ router.put("/users/:id", optionalAuth, (req, res) => {
   const nextPhone = b.phone !== undefined ? String(b.phone).trim() : existing.phone;
   const nextRole = ["tenant", "landlord", "admin"].includes(b.role) ? b.role : existing.role;
   const nextVerified = b.verifiedEkyc !== undefined ? (b.verifiedEkyc ? 1 : 0) : existing.verified_ekyc;
+  const nextStatus = ["ACTIVE", "LOCKED"].includes(b.status) ? b.status : (existing.status || "ACTIVE");
   const nextHash = b.password ? bcrypt.hashSync(String(b.password), 10) : existing.password_hash;
 
-  db.execute(
-    `UPDATE users SET name = ?, email = ?, phone = ?, password_hash = ?, role = ?, verified_ekyc = ?
-     WHERE id = ?`,
-    [nextName, nextEmail, nextPhone, nextHash, nextRole, nextVerified, id]
-  );
+  db.transaction(() => {
+    db.execute(
+      `UPDATE users SET name = ?, email = ?, phone = ?, password_hash = ?, role = ?, verified_ekyc = ?, status = ?
+       WHERE id = ?`,
+      [nextName, nextEmail, nextPhone, nextHash, nextRole, nextVerified, nextStatus, id]
+    );
+    // Đồng bộ nhãn xác thực trên toàn bộ phòng của chủ trọ này
+    db.execute("UPDATE rooms SET verified = ? WHERE landlord_id = ?", [nextVerified, id]);
+  });
 
   return res.json(mapUserRow(db.queryOne("SELECT * FROM users WHERE id = ?", [id])));
 });
 
-router.delete("/users/:id", optionalAuth, (req, res) => {
+router.patch("/users/:id/status", requireAuth, requireRole(["admin"]), (req, res) => {
+  const id = Number(req.params.id) || -1;
+  const existing = db.queryOne("SELECT * FROM users WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ error: "Không tìm thấy người dùng." });
+  if (existing.role === "admin" && req.body && req.body.status === "LOCKED") {
+    return res.status(400).json({ error: "Không thể khóa tài khoản Quản trị viên hệ thống." });
+  }
+  const nextStatus = req.body && req.body.status === "LOCKED" ? "LOCKED" : "ACTIVE";
+  db.execute("UPDATE users SET status = ? WHERE id = ?", [nextStatus, id]);
+  return res.json(mapUserRow(db.queryOne("SELECT * FROM users WHERE id = ?", [id])));
+});
+
+router.delete("/users/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const id = Number(req.params.id) || -1;
   const existing = db.queryOne("SELECT * FROM users WHERE id = ?", [id]);
   if (!existing) return res.status(404).json({ error: "Không tìm thấy người dùng để xóa." });
+  if (existing.role === "admin") {
+    return res.status(400).json({ error: "Không thể xóa tài khoản Quản trị viên hệ thống." });
+  }
 
   db.execute("DELETE FROM users WHERE id = ?", [id]);
   return res.json({ deleted: true, id });
@@ -473,21 +666,43 @@ router.get("/rooms", (req, res) => {
 
 router.get("/rooms/landlord", optionalAuth, (req, res) => {
   const universities = loadUniversities();
-  const userId = req.user ? req.user.id : null;
+  const user = req.user || null;
 
-  const managedRows = db.queryAll(
-    `SELECT * FROM rooms
-     WHERE status IN ('ACTIVE', 'RENTED', 'SUSPENDED')
-       AND (id IN (1, 2, 3, 4) OR id > 17 OR (? IS NOT NULL AND landlord_id = ?))
-     ORDER BY id DESC`,
-    [userId, userId]
-  );
+  // Nếu là Chủ trọ đăng nhập: chỉ lấy các phòng thuộc sở hữu của chính chủ trọ đó (landlord_id = user.id)
+  // Nếu là Admin hoặc test trên Swagger không gắn token: trả về danh sách tổng hợp
+  let managedRows = [];
+  let flaggedRows = [];
 
-  const flaggedRows = db.queryAll(
-    `SELECT * FROM rooms
-     WHERE status IN ('FLAGGED', 'REJECTED')
-     ORDER BY id DESC`
-  );
+  if (user && user.role !== "admin") {
+    managedRows = db.queryAll(
+      `SELECT * FROM rooms
+       WHERE status IN ('ACTIVE', 'RENTED', 'SUSPENDED')
+         AND landlord_id = ?
+       ORDER BY id DESC`,
+      [user.id]
+    );
+
+    flaggedRows = db.queryAll(
+      `SELECT * FROM rooms
+       WHERE status IN ('FLAGGED', 'REJECTED')
+         AND landlord_id = ?
+       ORDER BY id DESC`,
+      [user.id]
+    );
+  } else {
+    managedRows = db.queryAll(
+      `SELECT * FROM rooms
+       WHERE status IN ('ACTIVE', 'RENTED', 'SUSPENDED')
+         AND (id IN (1, 2, 3, 4) OR landlord_id IS NOT NULL)
+       ORDER BY id DESC`
+    );
+
+    flaggedRows = db.queryAll(
+      `SELECT * FROM rooms
+       WHERE status IN ('FLAGGED', 'REJECTED')
+       ORDER BY id DESC`
+    );
+  }
 
   res.json({
     activeAndRented: managedRows.map((r) => mapRoomRowToDto(r, universities, null)),
@@ -511,14 +726,46 @@ router.get("/rooms/:id", (req, res) => {
 
 router.post("/rooms", optionalAuth, (req, res) => {
   const body = req.body || {};
-  const mod = evaluateRoomModeration(body);
   const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
 
   const landlordId = req.user ? req.user.id : null;
+  const landlordRow = landlordId
+    ? db.queryOne("SELECT name, phone, verified_ekyc FROM users WHERE id = ?", [landlordId])
+    : null;
+  const isLandlordVerified = landlordRow && Number(landlordRow.verified_ekyc) === 1 ? 1 : 0;
   const landlordName =
-    body.landlordName || (req.user ? req.user.name : "Cô Nguyễn Thị Hòa");
+    body.landlordName || (landlordRow ? landlordRow.name : (req.user ? req.user.name : "Chủ trọ"));
   const landlordPhone =
-    body.landlordPhone || (req.user && req.user.phone ? req.user.phone : "0905123456");
+    body.landlordPhone || (landlordRow && landlordRow.phone ? landlordRow.phone : (req.user && req.user.phone ? req.user.phone : ""));
+
+  // Thu thập ngữ cảnh thật từ SQLite cho Bộ máy Chấm điểm tin cậy & Kiểm duyệt 5 bước
+  const bannedKeywords = db.queryAll("SELECT keyword FROM blacklist_keywords").map((k) => k.keyword);
+  const blacklistedPhones = db.queryAll("SELECT phone, reason FROM blacklist_phones");
+  const targetDistrict = body.district || "Liên Chiểu";
+  const avgDistrictRow = db.queryOne(
+    "SELECT AVG(price * 1.0 / area) AS avg_m2 FROM rooms WHERE status = 'ACTIVE' AND district = ? AND area > 0",
+    [targetDistrict]
+  );
+  const avgCityRow = db.queryOne(
+    "SELECT AVG(price * 1.0 / area) AS avg_m2 FROM rooms WHERE status = 'ACTIVE' AND area > 0"
+  );
+  const districtAvgPricePerM2 =
+    (avgDistrictRow && avgDistrictRow.avg_m2) ||
+    (avgCityRow && avgCityRow.avg_m2) ||
+    105000;
+  const existingRoomHashes = db.queryAll(
+    "SELECT id, code, title, image_phash FROM rooms WHERE image_phash != ''"
+  );
+
+  const mod = evaluateRoomModeration(
+    Object.assign({}, body, { landlordPhone }),
+    {
+      bannedKeywords,
+      blacklistedPhones,
+      districtAvgPricePerM2,
+      existingRoomHashes
+    }
+  );
 
   const chosenImg = body.image || "images/s-2.jpg";
   const imagesArr = Array.isArray(body.images) && body.images.length
@@ -533,36 +780,41 @@ router.post("/rooms", optionalAuth, (req, res) => {
       ? `FL-${Math.floor(300 + Math.random() * 699)}`
       : `RM-${Date.now()}`;
 
+  const waterUnit = body.waterUnit === "month" ? "month" : "m3";
+  const maxOccupants = Math.max(1, Number(body.maxOccupants) || 2);
   const info = db.execute(
     `INSERT INTO rooms (
-      code, title, address, district, price, area, type, lat, lng,
-      image, images_json, amenities_json, verified, landlord_id, landlord_name, landlord_phone,
-      trust_score, elec_price, water_price, wifi_price, trash_price, parking_price,
+      code, title, address, district, price, area, max_occupants, type, lat, lng,
+      image, image_phash, images_json, amenities_json, verified, landlord_id, landlord_name, landlord_phone,
+      trust_score, elec_price, water_price, water_unit, wifi_price, trash_price, parking_price,
       status, featured, reasons_json, checks_json, submitted_at, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
     [
       code,
       body.title || "Phòng trọ mới đăng",
       body.address || "Liên Chiểu, Đà Nẵng",
-      body.district || "Liên Chiểu",
+      targetDistrict,
       Number(body.price) || 2000000,
       Number(body.area) || 20,
+      maxOccupants,
       body.type || "Phòng trọ",
       Number(body.lat) || 16.0738,
       Number(body.lng) || 108.1499,
       chosenImg,
+      mod.imagePhash || "",
       JSON.stringify(imagesArr),
       JSON.stringify(amenitiesArr),
-      1,
+      isLandlordVerified,
       landlordId,
       landlordName,
       landlordPhone,
       mod.trustScore,
       Number(body.electricity) || 3500,
-      Number(body.water) || 15000,
-      Number(body.wifi) || 0,
-      Number(body.trash) || 20000,
-      Number(body.parking) || 0,
+      body.water !== undefined ? Number(body.water) : 15000,
+      waterUnit,
+      body.wifi !== undefined ? Number(body.wifi) : 0,
+      body.trash !== undefined ? Number(body.trash) : 0,
+      0,
       mod.status,
       JSON.stringify(mod.reasons),
       JSON.stringify(mod.checks),
@@ -592,6 +844,8 @@ router.put("/rooms/:id", optionalAuth, (req, res) => {
   const nextDistrict = b.district !== undefined ? b.district : existing.district;
   const nextPrice = b.price !== undefined ? Number(b.price) : existing.price;
   const nextArea = b.area !== undefined ? Number(b.area) : existing.area;
+  const nextMaxOccupants =
+    b.maxOccupants !== undefined ? Math.max(1, Number(b.maxOccupants) || 2) : (existing.max_occupants || 2);
   const nextType = b.type !== undefined ? b.type : existing.type;
   const nextLat = b.lat !== undefined ? Number(b.lat) : existing.lat;
   const nextLng = b.lng !== undefined ? Number(b.lng) : existing.lng;
@@ -614,6 +868,12 @@ router.put("/rooms/:id", optionalAuth, (req, res) => {
       : sp.water !== undefined
       ? Number(sp.water)
       : existing.water_price;
+  const nextWaterUnit =
+    b.waterUnit === "month" || b.waterUnit === "m3"
+      ? b.waterUnit
+      : sp.waterUnit === "month" || sp.waterUnit === "m3"
+      ? sp.waterUnit
+      : (existing.water_unit || "m3");
   const nextWifi =
     b.wifi !== undefined
       ? Number(b.wifi)
@@ -635,9 +895,9 @@ router.put("/rooms/:id", optionalAuth, (req, res) => {
 
   db.execute(
     `UPDATE rooms
-     SET title = ?, address = ?, district = ?, price = ?, area = ?, type = ?,
+     SET title = ?, address = ?, district = ?, price = ?, area = ?, max_occupants = ?, type = ?,
          lat = ?, lng = ?, image = ?, amenities_json = ?, status = ?, verified = ?,
-         elec_price = ?, water_price = ?, wifi_price = ?, trash_price = ?, parking_price = ?
+         elec_price = ?, water_price = ?, water_unit = ?, wifi_price = ?, trash_price = ?, parking_price = ?
      WHERE id = ?`,
     [
       nextTitle,
@@ -645,6 +905,7 @@ router.put("/rooms/:id", optionalAuth, (req, res) => {
       nextDistrict,
       nextPrice,
       nextArea,
+      nextMaxOccupants,
       nextType,
       nextLat,
       nextLng,
@@ -654,6 +915,7 @@ router.put("/rooms/:id", optionalAuth, (req, res) => {
       nextVerified,
       nextElec,
       nextWater,
+      nextWaterUnit,
       nextWifi,
       nextTrash,
       nextParking,
@@ -681,26 +943,30 @@ router.patch("/rooms/:id/status", optionalAuth, (req, res) => {
   return res.json({ id: param, status });
 });
 
-router.patch("/rooms/:id/pricing", optionalAuth, (req, res) => {
+router.patch("/rooms/:id/pricing", requireAuth, (req, res) => {
   const param = req.params.id;
-  const existing = db.queryOne("SELECT id FROM rooms WHERE id = ? OR code = ?", [
+  const existing = db.queryOne("SELECT id, landlord_id, water_unit FROM rooms WHERE id = ? OR code = ?", [
     Number(param) || -1,
     param
   ]);
   if (!existing) return res.status(404).json({ error: "Không tìm thấy phòng trọ." });
+  if (req.user.role !== "admin" && Number(existing.landlord_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: "Bạn không có quyền chỉnh sửa giá phòng này." });
+  }
 
   const b = req.body || {};
+  const nextWaterUnit = b.waterUnit === "month" || b.waterUnit === "m3" ? b.waterUnit : (existing.water_unit || "m3");
+  const nextService = b.trash !== undefined ? Math.max(0, Number(b.trash) || 0) : 0;
   db.execute(
     `UPDATE rooms
-     SET price = ?, elec_price = ?, water_price = ?, wifi_price = ?, trash_price = ?, parking_price = ?
+     SET price = ?, elec_price = ?, water_price = ?, water_unit = ?, wifi_price = 0, trash_price = ?, parking_price = 0
      WHERE id = ?`,
     [
       Number(b.price) || 2000000,
       Number(b.electricity) || 3500,
       Number(b.water) || 15000,
-      Number(b.wifi) || 0,
-      Number(b.trash) || 20000,
-      Number(b.parking) || 0,
+      nextWaterUnit,
+      nextService,
       existing.id
     ]
   );
@@ -725,8 +991,30 @@ router.delete("/rooms/:id", optionalAuth, (req, res) => {
 // ===========================================================================
 // 6. BOOKINGS - FULL CRUD (Create, Read, Update, Delete)
 // ===========================================================================
-router.get("/bookings", (_req, res) => {
-  const rows = db.queryAll("SELECT * FROM bookings ORDER BY rowid DESC");
+router.get("/bookings", optionalAuth, (req, res) => {
+  const user = req.user || null;
+  let rows = [];
+
+  if (user && user.role === "tenant") {
+    const emailLower = String(user.email || "").toLowerCase();
+    const isDemoTenant = ["sinhvien@dut.udn.vn", "tenant@trothongminh.vn", "tenant@smarttro.vn"].includes(emailLower);
+    if (isDemoTenant) {
+      rows = db.queryAll("SELECT * FROM bookings WHERE tenant_id IN (1, 2) ORDER BY rowid DESC");
+    } else {
+      rows = db.queryAll("SELECT * FROM bookings WHERE tenant_id = ? ORDER BY rowid DESC", [user.id]);
+    }
+  } else if (user && user.role === "landlord") {
+    rows = db.queryAll(
+      `SELECT b.* FROM bookings b
+       INNER JOIN rooms r ON b.room_id = r.id
+       WHERE r.landlord_id = ?
+       ORDER BY b.rowid DESC`,
+      [user.id]
+    );
+  } else {
+    rows = db.queryAll("SELECT * FROM bookings ORDER BY rowid DESC");
+  }
+
   res.json(rows.map(mapBookingRow));
 });
 
@@ -1033,54 +1321,140 @@ router.delete("/reports/:id", optionalAuth, (req, res) => {
 // ===========================================================================
 // 9. EKYC REQUESTS - FULL CRUD (Create, Read, Update, Delete)
 // ===========================================================================
-router.get("/ekyc", optionalAuth, (_req, res) => {
-  const rows = db.queryAll("SELECT * FROM ekyc_requests ORDER BY rowid DESC");
+router.get("/ekyc", requireAuth, (req, res) => {
+  const user = req.user;
+  let rows = [];
+  if (user.role === "admin") {
+    rows = db.queryAll("SELECT * FROM ekyc_requests ORDER BY rowid DESC");
+  } else if (user.role === "landlord") {
+    rows = db.queryAll("SELECT * FROM ekyc_requests WHERE landlord_id = ? ORDER BY rowid DESC", [
+      user.id
+    ]);
+  } else {
+    return res.status(403).json({ error: "Bạn không có quyền xem hồ sơ eKYC." });
+  }
   res.json(rows.map(mapEkycRow));
 });
 
-router.get("/ekyc/:id", optionalAuth, (req, res) => {
+router.get("/ekyc/:id", requireAuth, (req, res) => {
   const row = db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [req.params.id]);
   if (!row) return res.status(404).json({ error: "Không tìm thấy hồ sơ eKYC." });
+  if (req.user.role !== "admin" && Number(row.landlord_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: "Bạn không có quyền xem hồ sơ eKYC này." });
+  }
   return res.json(mapEkycRow(row));
 });
 
 router.post("/ekyc", optionalAuth, (req, res) => {
   const b = req.body || {};
   const cccdClean = String(b.cccdNumber || "").replace(/\D/g, "");
-  const hasDoc = Boolean(b.propertyDoc && String(b.propertyDoc).trim().length > 5);
-  const faceMatchScore =
-    cccdClean.length === 12 && hasDoc ? 95 : cccdClean.length >= 9 ? 82 : 63;
+  const phoneClean = String(b.phone || "").replace(/\D/g, "");
+  const hasDoc = Boolean(
+    (b.propertyDoc && String(b.propertyDoc).trim().length > 5 && !String(b.propertyDoc).includes("Bổ sung")) ||
+    b.ownershipDocUrl
+  );
+  const hasUploadedCccdFront = Boolean(b.cccdImageUrl && b.cccdImageUrl.startsWith("/uploads/"));
+  const hasUploadedCccdBack = Boolean(b.cccdBackImageUrl && b.cccdBackImageUrl.startsWith("/uploads/"));
+  const hasUploadedDoc = Boolean(b.ownershipDocUrl && b.ownershipDocUrl.startsWith("/uploads/"));
+
+  // Kiểm tra SĐT trong Blacklist
+  const phoneBlacklisted = db.queryOne(
+    "SELECT phone, reason FROM blacklist_phones WHERE REPLACE(phone, ' ', '') = ?",
+    [phoneClean]
+  );
+
+  const meta = inspectMediaMetadata(b.cccdImageUrl || "");
+  const exifGps = {
+    hasExif: meta.hasExif,
+    hasGps: meta.hasGps,
+    summary: hasUploadedCccdFront && hasUploadedCccdBack
+      ? "Đã tải đủ ảnh CCCD mặt trước & mặt sau"
+      : "Chưa tải đủ 2 mặt ảnh CCCD"
+  };
+
+  const phashReport = {
+    isDuplicate: false,
+    maxSimilarity: 0,
+    detail: hasUploadedDoc ? "Đã đính kèm giấy tờ chứng minh chủ trọ" : "Chưa tải tệp giấy tờ chứng minh"
+  };
+
+  let faceMatchScore = cccdClean.length === 12 && hasDoc ? 95 : cccdClean.length >= 9 ? 80 : 50;
+  if (phoneBlacklisted) faceMatchScore = Math.min(faceMatchScore, 30);
+
+  let triageLane = "YELLOW";
+  let finalStatus = "PENDING";
+  let triageSummary = "🟡 Luồng Vàng (Cần Admin hậu kiểm): Chưa tải đủ 2 mặt CCCD hoặc giấy tờ chủ trọ";
+
+  if (phoneBlacklisted || cccdClean.length < 9) {
+    triageLane = "RED";
+    finalStatus = "REJECTED";
+    const redReasons = [];
+    if (phoneBlacklisted) redReasons.push(`SĐT thuộc Danh sách đen (${phoneBlacklisted.reason})`);
+    if (cccdClean.length < 9) redReasons.push("Số CCCD không hợp lệ");
+    triageSummary = `🔴 Luồng Đỏ (Tự động từ chối): ${redReasons.join("; ")}`;
+  } else if (
+    cccdClean.length === 12 &&
+    hasUploadedCccdFront &&
+    hasUploadedCccdBack &&
+    hasUploadedDoc &&
+    faceMatchScore >= 90
+  ) {
+    triageLane = "GREEN";
+    finalStatus = "APPROVED";
+    triageSummary = "🟢 Luồng Xanh (Tự động duyệt): Đủ 12 số CCCD, ảnh 2 mặt CCCD, giấy tờ chủ trọ & SĐT sạch";
+  }
 
   const id = `EKYC-${Math.floor(400 + Math.random() * 500)}`;
   const submittedAt = new Date().toISOString().slice(0, 16).replace("T", " ");
-  const ocrStatus =
-    cccdClean.length === 12
-      ? "Khớp 100% số CCCD 12 số & Họ tên chủ hộ"
-      : "Số CCCD chưa đủ 12 số chuẩn gắn chip, cần hậu kiểm";
 
-  db.execute(
-    `INSERT INTO ekyc_requests (
-      id, landlord_id, landlord_name, phone, cccd_number, address,
-      face_match_score, ocr_status, property_doc, status, submitted_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`,
-    [
-      id,
-      req.user ? req.user.id : null,
-      b.landlordName || "Chủ trọ đăng ký mới",
-      b.phone || "0905111333",
-      cccdClean || "048095001234",
-      b.address || "Liên Chiểu, Đà Nẵng",
-      faceMatchScore,
-      ocrStatus,
-      b.propertyDoc || "Chưa đính kèm giấy tờ nhà trọ",
-      submittedAt
-    ]
+  db.transaction(() => {
+    db.execute(
+      `INSERT INTO ekyc_requests (
+        id, landlord_id, landlord_name, phone, cccd_number, address,
+        face_match_score, ocr_status, property_doc,
+        cccd_image_url, cccd_back_image_url, ownership_doc_url, room_media_url, room_media_type,
+        exif_gps_json, phash_code, phash_report_json, status, submitted_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        req.user ? req.user.id : null,
+        b.landlordName || "Chủ trọ đăng ký mới",
+        b.phone || "",
+        cccdClean || "",
+        b.address || "Đà Nẵng",
+        faceMatchScore,
+        triageSummary,
+        b.propertyDoc || "Giấy tờ chứng minh chủ trọ",
+        b.cccdImageUrl || "",
+        b.cccdBackImageUrl || "",
+        b.ownershipDocUrl || "",
+        "",
+        "image",
+        JSON.stringify(exifGps),
+        meta.phash || "",
+        JSON.stringify(phashReport),
+        finalStatus,
+        submittedAt
+      ]
+    );
+
+    // Nếu Luồng Xanh (Tự động duyệt) -> Cấp tích xanh ngay cho tài khoản Chủ trọ và các phòng đã đăng
+    if (finalStatus === "APPROVED" && req.user && req.user.id) {
+      db.execute("UPDATE users SET verified_ekyc = 1 WHERE id = ?", [req.user.id]);
+      db.execute("UPDATE rooms SET verified = 1 WHERE landlord_id = ?", [req.user.id]);
+    }
+  });
+
+  const saved = mapEkycRow(db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [id]));
+  return res.status(201).json(
+    Object.assign({}, saved, {
+      triageLane,
+      triageSummary
+    })
   );
-
-  return res.status(201).json(mapEkycRow(db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [id])));
 });
 
-router.put("/ekyc/:id", optionalAuth, (req, res) => {
+router.put("/ekyc/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const id = req.params.id;
   const existing = db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [id]);
   if (!existing) return res.status(404).json({ error: "Không tìm thấy hồ sơ eKYC để cập nhật." });
@@ -1104,8 +1478,13 @@ router.put("/ekyc/:id", optionalAuth, (req, res) => {
       ]
     );
     if (existing.landlord_id) {
+      const nextVer = nextStatus === "APPROVED" ? 1 : 0;
       db.execute("UPDATE users SET verified_ekyc = ? WHERE id = ?", [
-        nextStatus === "APPROVED" ? 1 : 0,
+        nextVer,
+        existing.landlord_id
+      ]);
+      db.execute("UPDATE rooms SET verified = ? WHERE landlord_id = ?", [
+        nextVer,
         existing.landlord_id
       ]);
     }
@@ -1114,7 +1493,7 @@ router.put("/ekyc/:id", optionalAuth, (req, res) => {
   return res.json(mapEkycRow(db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [id])));
 });
 
-router.delete("/ekyc/:id", optionalAuth, (req, res) => {
+router.delete("/ekyc/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const id = req.params.id;
   const existing = db.queryOne("SELECT id FROM ekyc_requests WHERE id = ?", [id]);
   if (!existing) return res.status(404).json({ error: "Không tìm thấy hồ sơ eKYC để xóa." });
@@ -1126,7 +1505,7 @@ router.delete("/ekyc/:id", optionalAuth, (req, res) => {
 // ===========================================================================
 // 10. ADMIN AGGREGATION & MODERATION ACTIONS
 // ===========================================================================
-router.get("/admin/moderation", optionalAuth, (_req, res) => {
+router.get("/admin/moderation", requireAuth, requireRole(["admin"]), (_req, res) => {
   const universities = loadUniversities();
   const flaggedRows = db.queryAll("SELECT * FROM rooms WHERE code LIKE 'FL-%' ORDER BY id DESC");
   const flaggedRooms = flaggedRows.map((row) => {
@@ -1151,7 +1530,7 @@ router.get("/admin/moderation", optionalAuth, (_req, res) => {
   });
 });
 
-router.patch("/admin/flagged/:id", optionalAuth, (req, res) => {
+router.patch("/admin/flagged/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const codeOrId = req.params.id;
   const { status } = req.body || {};
   const dbStatus = status === "APPROVED" ? "ACTIVE" : status;
@@ -1164,7 +1543,7 @@ router.patch("/admin/flagged/:id", optionalAuth, (req, res) => {
   res.json({ id: codeOrId, status });
 });
 
-router.patch("/admin/ekyc/:id", optionalAuth, (req, res) => {
+router.patch("/admin/ekyc/:id", requireAuth, requireRole(["admin"]), (req, res) => {
   const id = req.params.id;
   const { status } = req.body || {};
   const existing = db.queryOne("SELECT * FROM ekyc_requests WHERE id = ?", [id]);
@@ -1173,8 +1552,13 @@ router.patch("/admin/ekyc/:id", optionalAuth, (req, res) => {
   db.transaction(() => {
     db.execute("UPDATE ekyc_requests SET status = ? WHERE id = ?", [status, id]);
     if (existing.landlord_id) {
+      const nextVer = status === "APPROVED" ? 1 : 0;
       db.execute("UPDATE users SET verified_ekyc = ? WHERE id = ?", [
-        status === "APPROVED" ? 1 : 0,
+        nextVer,
+        existing.landlord_id
+      ]);
+      db.execute("UPDATE rooms SET verified = ? WHERE landlord_id = ?", [
+        nextVer,
         existing.landlord_id
       ]);
     }
@@ -1183,14 +1567,237 @@ router.patch("/admin/ekyc/:id", optionalAuth, (req, res) => {
   return res.json({ id, status });
 });
 
-router.post("/admin/reset-demo", optionalAuth, requireRole(["admin"]), (_req, res) => {
+router.post("/admin/reset-demo", requireAuth, requireRole(["admin"]), (_req, res) => {
   seedDatabase(true);
   res.json({ ok: true, message: "Đã khôi phục dữ liệu mẫu gốc trong SQLite." });
 });
 
-router.post("/admin/reset-demo-public", (_req, res) => {
-  seedDatabase(true);
-  res.json({ ok: true, message: "Đã khôi phục dữ liệu mẫu gốc trong SQLite." });
+// ===========================================================================
+// 11. BLACKLIST PHONES & KEYWORDS (Quản lý Danh sách đen SĐT & Từ khóa spam)
+// ===========================================================================
+router.get("/admin/blacklist", requireAuth, requireRole(["admin"]), (_req, res) => {
+  const phones = db.queryAll("SELECT * FROM blacklist_phones ORDER BY id DESC");
+  const keywords = db.queryAll("SELECT * FROM blacklist_keywords ORDER BY id DESC");
+  res.json({ phones, keywords });
+});
+
+router.post("/admin/blacklist/phones", requireAuth, requireRole(["admin"]), (req, res) => {
+  const cleanPhone = String((req.body && req.body.phone) || "").replace(/\D/g, "");
+  const reason = String((req.body && req.body.reason) || "SĐT vi phạm / lừa đảo cọc").trim();
+  if (cleanPhone.length < 8) {
+    return res.status(400).json({ error: "Số điện thoại không hợp lệ (tối thiểu 8 chữ số)." });
+  }
+  const existing = db.queryOne("SELECT id FROM blacklist_phones WHERE phone = ?", [cleanPhone]);
+  if (existing) {
+    return res.status(409).json({ error: "Số điện thoại này đã có trong Danh sách đen." });
+  }
+  const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const info = db.execute(
+    "INSERT INTO blacklist_phones (phone, reason, created_at) VALUES (?, ?, ?)",
+    [cleanPhone, reason, nowStr]
+  );
+  return res.status(201).json(db.queryOne("SELECT * FROM blacklist_phones WHERE id = ?", [Number(info.lastInsertRowid)]));
+});
+
+router.delete("/admin/blacklist/phones/:id", requireAuth, requireRole(["admin"]), (req, res) => {
+  const id = Number(req.params.id) || -1;
+  db.execute("DELETE FROM blacklist_phones WHERE id = ?", [id]);
+  return res.json({ deleted: true, id });
+});
+
+router.post("/admin/blacklist/keywords", requireAuth, requireRole(["admin"]), (req, res) => {
+  const kw = String((req.body && req.body.keyword) || "").trim().toLowerCase();
+  const category = String((req.body && req.body.category) || "Lừa đảo cọc / Spam").trim();
+  if (kw.length < 2) {
+    return res.status(400).json({ error: "Từ khóa phải có ít nhất 2 ký tự." });
+  }
+  const existing = db.queryOne("SELECT id FROM blacklist_keywords WHERE LOWER(keyword) = ?", [kw]);
+  if (existing) {
+    return res.status(409).json({ error: "Từ khóa này đã tồn tại trong bộ lọc." });
+  }
+  const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const info = db.execute(
+    "INSERT INTO blacklist_keywords (keyword, category, created_at) VALUES (?, ?, ?)",
+    [kw, category, nowStr]
+  );
+  return res.status(201).json(db.queryOne("SELECT * FROM blacklist_keywords WHERE id = ?", [Number(info.lastInsertRowid)]));
+});
+
+router.delete("/admin/blacklist/keywords/:id", requireAuth, requireRole(["admin"]), (req, res) => {
+  const id = Number(req.params.id) || -1;
+  db.execute("DELETE FROM blacklist_keywords WHERE id = ?", [id]);
+  return res.json({ deleted: true, id });
+});
+
+// ===========================================================================
+// 12. ROOMMATE FINDER (Tìm bạn ở ghép dành cho Người thuê - Bảo mật Hợp đồng)
+// ===========================================================================
+function mapRoommateRow(row, includePrivateContract = false) {
+  if (!row) return null;
+  const dto = {
+    id: row.id,
+    tenantId: row.tenant_id,
+    tenantName: row.tenant_name,
+    phone: row.phone,
+    title: row.title,
+    address: row.address,
+    district: row.district,
+    monthlyShare: row.monthly_share,
+    currentOccupants: row.current_occupants,
+    needCount: row.need_count,
+    genderPref: row.gender_pref,
+    universityName: row.university_name,
+    description: row.description,
+    roomImageUrl: row.room_image_url || "images/s-2.jpg",
+    contractVerified: Boolean(row.contract_verified),
+    status: row.status,
+    moderationNote: row.moderation_note || "",
+    createdAt: row.created_at
+  };
+  // BẢO MẬT: Chỉ trả ảnh Hợp đồng thuê phòng cho Admin
+  if (includePrivateContract) {
+    dto.rentalContractUrl = row.rental_contract_url || "";
+  }
+  return dto;
+}
+
+// Danh sách công khai (KHÔNG BAO GIỜ trả rentalContractUrl)
+router.get("/roommates", (req, res) => {
+  const district = req.query.district;
+  const gender = req.query.gender;
+  let rows = db.queryAll("SELECT * FROM roommate_posts WHERE status = 'ACTIVE' ORDER BY id DESC");
+  if (district && district !== "ALL") {
+    rows = rows.filter((r) => r.district === district);
+  }
+  if (gender && gender !== "ALL") {
+    rows = rows.filter((r) => r.gender_pref === gender || r.gender_pref === "Không yêu cầu");
+  }
+  return res.json(rows.map((r) => mapRoommateRow(r, false)));
+});
+
+// Bài đăng tìm bạn ở ghép của chính Người thuê đang đăng nhập
+router.get("/roommates/mine", requireAuth, (req, res) => {
+  const rows = db.queryAll(
+    "SELECT * FROM roommate_posts WHERE tenant_id = ? ORDER BY id DESC",
+    [req.user.id]
+  );
+  return res.json(rows.map((r) => mapRoommateRow(r, false)));
+});
+
+// Admin xem toàn bộ bài ở ghép KÈM ẢNH HỢP ĐỒNG BẢO MẬT
+router.get("/admin/roommates", requireAuth, requireRole(["admin"]), (_req, res) => {
+  const rows = db.queryAll("SELECT * FROM roommate_posts ORDER BY id DESC");
+  return res.json(rows.map((r) => mapRoommateRow(r, true)));
+});
+
+// Người thuê đăng bài tìm bạn ở ghép (Bắt buộc ảnh Hợp đồng thuê phòng -> Tự động duyệt)
+router.post("/roommates", requireAuth, (req, res) => {
+  if (req.user.role === "landlord") {
+    return res.status(403).json({
+      error: "Chức năng Tìm bạn ở ghép chỉ dành cho tài khoản Người thuê phòng."
+    });
+  }
+  const b = req.body || {};
+  if (!b.rentalContractUrl || !String(b.rentalContractUrl).trim()) {
+    return res.status(400).json({
+      error: "Bắt buộc tải ảnh Hợp đồng thuê phòng để xác minh bạn đang thuê phòng thật."
+    });
+  }
+
+  const userRow = db.queryOne("SELECT * FROM users WHERE id = ?", [req.user.id]);
+  const cleanPhone = String(b.phone || (userRow && userRow.phone) || "").replace(/\D/g, "");
+  const textToScan = `${b.title || ""} ${b.description || ""} ${b.address || ""}`.toLowerCase();
+
+  const bannedKeywords = db.queryAll("SELECT keyword FROM blacklist_keywords").map((k) => k.keyword);
+  const hitKeyword = bannedKeywords.find((kw) => textToScan.includes(String(kw).toLowerCase())) || null;
+  const phoneBlacklisted = db.queryOne(
+    "SELECT phone, reason FROM blacklist_phones WHERE REPLACE(phone, ' ', '') = ?",
+    [cleanPhone]
+  );
+
+  let status = "ACTIVE";
+  let contractVerified = 1;
+  let moderationNote = "✓ Tự động duyệt: Đã đính kèm Hợp đồng thuê phòng hợp lệ (bảo mật chỉ Admin xem)";
+
+  if (hitKeyword || phoneBlacklisted) {
+    status = "FLAGGED";
+    contractVerified = 0;
+    const issues = [];
+    if (hitKeyword) issues.push(`Từ khóa cấm: "${hitKeyword}"`);
+    if (phoneBlacklisted) issues.push(`SĐT thuộc Danh sách đen`);
+    moderationNote = `🚩 Gắn cờ chờ Admin hậu kiểm: ${issues.join("; ")}`;
+  }
+
+  const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+  const info = db.execute(
+    `INSERT INTO roommate_posts (
+      tenant_id, tenant_name, phone, title, address, district,
+      monthly_share, current_occupants, need_count, gender_pref, university_name,
+      description, room_image_url, rental_contract_url, contract_verified, status, moderation_note, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      req.user.id,
+      b.tenantName || (userRow ? userRow.name : "Người thuê phòng"),
+      b.phone || (userRow ? userRow.phone : ""),
+      String(b.title || "Tìm bạn ở ghép").trim(),
+      String(b.address || "Đà Nẵng").trim(),
+      b.district || "Hải Châu",
+      Math.max(0, Number(b.monthlyShare) || 1000000),
+      Math.max(1, Number(b.currentOccupants) || 1),
+      Math.max(1, Number(b.needCount) || 1),
+      b.genderPref || "Không yêu cầu",
+      b.universityName || "",
+      String(b.description || "").trim(),
+      b.roomImageUrl || "images/s-2.jpg",
+      String(b.rentalContractUrl).trim(),
+      contractVerified,
+      status,
+      moderationNote,
+      nowStr
+    ]
+  );
+
+  const inserted = db.queryOne("SELECT * FROM roommate_posts WHERE id = ?", [Number(info.lastInsertRowid)]);
+  return res.status(201).json(mapRoommateRow(inserted, false));
+});
+
+router.patch("/roommates/:id/status", requireAuth, (req, res) => {
+  const id = Number(req.params.id) || -1;
+  const existing = db.queryOne("SELECT * FROM roommate_posts WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ error: "Không tìm thấy bài đăng ở ghép." });
+  const isAdmin = req.user.role === "admin";
+  if (!isAdmin && Number(existing.tenant_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: "Bạn không có quyền chỉnh sửa bài đăng này." });
+  }
+  const nextStatus = (req.body && req.body.status) || "ACTIVE";
+  if (!["ACTIVE", "FOUND", "FLAGGED", "REJECTED"].includes(nextStatus)) {
+    return res.status(400).json({ error: "Trạng thái bài ở ghép không hợp lệ." });
+  }
+  if (!isAdmin) {
+    if (!["ACTIVE", "FOUND"].includes(existing.status) || !["ACTIVE", "FOUND"].includes(nextStatus)) {
+      return res.status(403).json({
+        error: "Bài đăng đang chờ hậu kiểm hoặc đã bị gỡ, chỉ Quản trị viên mới có quyền khôi phục."
+      });
+    }
+  }
+  const nextVerified = isAdmin && nextStatus === "ACTIVE" ? 1 : existing.contract_verified;
+  db.execute("UPDATE roommate_posts SET status = ?, contract_verified = ? WHERE id = ?", [
+    nextStatus,
+    nextVerified,
+    id
+  ]);
+  return res.json(mapRoommateRow(db.queryOne("SELECT * FROM roommate_posts WHERE id = ?", [id]), isAdmin));
+});
+
+router.delete("/roommates/:id", requireAuth, (req, res) => {
+  const id = Number(req.params.id) || -1;
+  const existing = db.queryOne("SELECT * FROM roommate_posts WHERE id = ?", [id]);
+  if (!existing) return res.status(404).json({ error: "Không tìm thấy bài đăng để xóa." });
+  if (req.user.role !== "admin" && Number(existing.tenant_id) !== Number(req.user.id)) {
+    return res.status(403).json({ error: "Bạn không có quyền xóa bài đăng này." });
+  }
+  db.execute("DELETE FROM roommate_posts WHERE id = ?", [id]);
+  return res.json({ deleted: true, id });
 });
 
 module.exports = router;

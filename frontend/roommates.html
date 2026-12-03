@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Tìm Bạn Ở Ghép Xác Thực Hợp Đồng - Trọ Thông Minh Đà Nẵng</title>
+
+  <!-- Bootstrap 4 core CSS -->
+  <link rel="stylesheet" type="text/css" href="css/bootstrap.css" />
+  <!-- Google Fonts: Be Vietnam Pro & Plus Jakarta Sans -->
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Template styles -->
+  <link href="css/style.css" rel="stylesheet" />
+  <link href="css/responsive.css" rel="stylesheet" />
+  <link href="css/custom.css" rel="stylesheet" />
+  <style>
+    .rm-card {
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #fff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .rm-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
+    }
+    .rm-card-img {
+      width: 100%;
+      height: 185px;
+      object-fit: cover;
+      background: #f1f5f9;
+    }
+    .rm-verified-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .rm-privacy-box {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1.5px dashed #2563eb;
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .rm-preview-img {
+      max-height: 140px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      object-fit: cover;
+      display: none;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+
+<body class="sub_page">
+  <div class="hero_area">
+    <header class="header_section">
+      <div class="container-fluid">
+        <nav class="navbar navbar-expand-lg custom_nav-container">
+          <a class="navbar-brand" href="index.html">
+            <img src="images/logo-vi.svg" alt="Trọ Thông Minh" class="brand-logo-svg" />
+          </a>
+          <div class="navbar-collapse">
+            <ul class="navbar-nav justify-content-between align-items-center w-100">
+              <div class="User_option"></div>
+            </ul>
+            <div class="custom_menu-btn">
+              <button type="button" onclick="openNav()" aria-label="Mở menu">
+                <span class="s-1"></span>
+                <span class="s-2"></span>
+                <span class="s-3"></span>
+              </button>
+            </div>
+            <div id="myNav" class="overlay">
+              <div class="overlay-content"></div>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+  </div>
+
+  <!-- Nội dung chính: Tìm bạn ở ghép -->
+  <section class="layout_padding2">
+    <div class="container">
+      <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 12px;">
+        <div class="heading_container mb-0">
+          <h2>🤝 Tìm Bạn Ở Ghép Xác Thực</h2>
+        </div>
+        <button type="button" id="btnOpenPostRoommate" class="btn btn-primary font-weight-bold px-4 py-2 shadow-sm">
+          + Đăng bài tìm bạn ở ghép
+        </button>
+      </div>
+
+      <!-- Tabs: Danh sách công khai & Bài đăng của tôi -->
+      <ul class="nav nav-pills mb-3" id="roommateTabs" role="tablist">
+        <li class="nav-item mr-2">
+          <a class="nav-link active font-weight-bold" id="tab-all-rm" data-toggle="pill" href="#paneAllRoommates" role="tab">
+            🔍 Đang tìm bạn ở ghép <span class="badge badge-light ml-1" id="badgeAllRmCount">0</span>
+          </a>
+        </li>
+        <li class="nav-item d-none" id="tabMyRmItem">
+          <a class="nav-link font-weight-bold" id="tab-my-rm" data-toggle="pill" href="#paneMyRoommates" role="tab">
+            📋 Bài đăng của tôi <span class="badge badge-light ml-1" id="badgeMyRmCount">0</span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- TAB 1: Danh sách công khai -->
+        <div class="tab-pane fade show active" id="paneAllRoommates" role="tabpanel">
+          <!-- Bộ lọc -->
+          <div class="filter-panel mb-4">
+            <div class="row align-items-end">
+              <div class="col-md-4 mb-2 mb-md-0">
+                <label class="small font-weight-bold text-muted mb-1">Quận / Huyện Đà Nẵng</label>
+                <select id="rmFilterDistrict" class="form-control">
+                  <option value="">Tất cả Quận / Huyện</option>
+                  <option value="Hải Châu">Hải Châu</option>
+                  <option value="Liên Chiểu">Liên Chiểu</option>
+                  <option value="Ngũ Hành Sơn">Ngũ Hành Sơn</option>
+                  <option value="Thanh Khê">Thanh Khê</option>
+                  <option value="Sơn Trà">Sơn Trà</option>
+                  <option value="Cẩm Lệ">Cẩm Lệ</option>
+                  <option value="Hòa Vang">Hòa Vang</option>
+                </select>
+              </div>
+              <div class="col-md-3 mb-2 mb-md-0">
+                <label class="small font-weight-bold text-muted mb-1">Yêu cầu giới tính</label>
+                <select id="rmFilterGender" class="form-control">
+                  <option value="">Tất cả giới tính</option>
+                  <option value="Nam">Chỉ tìm Nam</option>
+                  <option value="Nữ">Chỉ tìm Nữ</option>
+                  <option value="Không yêu cầu">Không yêu cầu</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label class="small font-weight-bold text-muted mb-1">Tìm theo trường ĐH, đường phố hoặc tiêu đề</label>
+                <input type="text" id="rmSearchInput" class="form-control" placeholder="VD: ĐH Kiến trúc, Bách Khoa, Núi Thành...">
+              </div>
+            </div>
+          </div>
+
+          <div class="row" id="roommatesListContainer">
+            <div class="col-12 text-center py-4 text-muted">Đang tải danh sách tìm bạn ở ghép...</div>
+          </div>
+        </div>
+
+        <!-- TAB 2: Bài đăng của tôi -->
+        <div class="tab-pane fade" id="paneMyRoommates" role="tabpanel">
+          <div class="row" id="myRoommatesContainer">
+            <div class="col-12 text-center py-4 text-muted">Chưa có bài đăng nào.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Đăng bài tìm bạn ở ghép -->
+  <div class="modal fade" id="postRoommateModal" tabindex="-1" role="dialog" aria-labelledby="postRoommateModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+      <div class="modal-content border-0 shadow-lg">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title font-weight-bold" id="postRoommateModalLabel">🤝 Đăng Bài Tìm Bạn Ở Ghép (Dành Cho Người Thuê Phòng)</h5>
+          <button type="button" class="close text-white" data-dismiss="modal" aria-label="Đóng">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <form id="postRoommateForm">
+          <div class="modal-body">
+            <div class="form-group">
+              <label class="font-weight-bold">Tiêu đề tin ở ghép <span class="text-danger">*</span></label>
+              <input type="text" id="rmTitle" class="form-control" required placeholder="VD: Tìm 1 bạn nữ ở ghép phòng rộng 25m² gần ĐH Kiến trúc Đà Nẵng">
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-8">
+                <label class="font-weight-bold">Địa chỉ phòng đang thuê <span class="text-danger">*</span></label>
+                <input type="text" id="rmAddress" class="form-control" required placeholder="Số nhà, tên đường, phường...">
+              </div>
+              <div class="form-group col-md-4">
+                <label class="font-weight-bold">Quận / Huyện <span class="text-danger">*</span></label>
+                <select id="rmDistrict" class="form-control" required>
+                  <option value="Hải Châu">Hải Châu</option>
+                  <option value="Liên Chiểu">Liên Chiểu</option>
+                  <option value="Ngũ Hành Sơn">Ngũ Hành Sơn</option>
+                  <option value="Thanh Khê">Thanh Khê</option>
+                  <option value="Sơn Trà">Sơn Trà</option>
+                  <option value="Cẩm Lệ">Cẩm Lệ</option>
+                  <option value="Hòa Vang">Hòa Vang</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-4">
+                <label class="font-weight-bold">Chi phí chia/người/tháng (VNĐ) <span class="text-danger">*</span></label>
+                <input type="number" id="rmMonthlyShare" class="form-control" min="300000" step="50000" required placeholder="VD: 1200000">
+              </div>
+              <div class="form-group col-md-4">
+                <label class="font-weight-bold">Yêu cầu giới tính</label>
+                <select id="rmGenderPref" class="form-control">
+                  <option value="Không yêu cầu">Không yêu cầu</option>
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                </select>
+              </div>
+              <div class="form-group col-md-4">
+                <label class="font-weight-bold">SĐT / Zalo liên hệ <span class="text-danger">*</span></label>
+                <input type="tel" id="rmPhone" class="form-control" required placeholder="09xxxxxxxx">
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-md-3">
+                <label class="font-weight-bold">Hiện đang ở (người)</label>
+                <input type="number" id="rmCurrentOccupants" class="form-control" min="1" max="10" value="1">
+              </div>
+              <div class="form-group col-md-3">
+                <label class="font-weight-bold">Cần tìm thêm (người)</label>
+                <input type="number" id="rmNeedCount" class="form-control" min="1" max="5" value="1">
+              </div>
+              <div class="form-group col-md-6">
+                <label class="font-weight-bold">Gần trường Đại học / Cao đẳng</label>
+                <select id="rmUniversity" class="form-control">
+                  <option value="">-- Chọn trường gần nhất (nếu có) --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="font-weight-bold">Mô tả phòng & thói quen sinh hoạt</label>
+              <textarea id="rmDescription" class="form-control" rows="3" placeholder="VD: Phòng có điều hòa, máy giặt, giờ giấc tự do. Mong tìm bạn sạch sẽ, hòa đồng, không hút thuốc..."></textarea>
+            </div>
+
+            <!-- Ảnh phòng công khai -->
+            <div class="form-group">
+              <label class="font-weight-bold">📷 Ảnh phòng thực tế (Hiển thị công khai)</label>
+              <input type="file" id="rmRoomImgFile" class="form-control-file" accept="image/*">
+              <img id="rmRoomImgPreview" class="rm-preview-img" alt="Xem trước ảnh phòng">
+            </div>
+
+            <!-- Ảnh Hợp đồng thuê phòng BẮT BUỘC - BẢO MẬT -->
+            <div class="rm-privacy-box mb-2">
+              <div class="d-flex align-items-center mb-1" style="gap: 6px;">
+                <span style="font-size: 18px;">🔒</span>
+                <strong class="text-primary">Ảnh Hợp đồng cho thuê phòng (BẮT BUỘC để xác minh)</strong>
+              </div>
+              <p class="small text-muted mb-2">
+                Để ngăn chặn tình trạng môi giới giả danh / bài đăng lùa gà, bạn cần chụp ảnh <strong>Hợp đồng thuê phòng</strong> chứng minh mình đang thuê phòng thật.
+                <strong class="text-dark">Ảnh hợp đồng được BẢO MẬT TUYỆT ĐỐI — không hiển thị công khai, chỉ Quản trị viên (Admin) mới có quyền xem.</strong>
+                Bài đăng hợp lệ sẽ được <strong>tự động duyệt ngay lập tức</strong>.
+              </p>
+              <input type="file" id="rmContractFile" class="form-control-file" accept="image/*" required>
+              <img id="rmContractPreview" class="rm-preview-img" alt="Xem trước hợp đồng thuê phòng">
+            </div>
+          </div>
+          <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Hủy</button>
+            <button type="submit" id="btnSubmitRoommate" class="btn btn-primary font-weight-bold px-4">
+              🚀 Gửi xác minh & Đăng bài ngay
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <section class="container-fluid footer_section">
+    <div class="container">
+      <p>&copy; <span id="displayYear"></span> Trọ Thông Minh Đà Nẵng — Kết nối ở ghép an toàn, xác thực hợp đồng</p>
+    </div>
+  </section>
+
+  <script type="text/javascript" src="js/jquery-3.4.1.min.js"></script>
+  <script type="text/javascript" src="js/bootstrap.js"></script>
+  <script type="text/javascript" src="js/api.js"></script>
+  <script type="text/javascript" src="js/auth.js"></script>
+  <script type="text/javascript" src="js/custom.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var fmt = window.SmartTroAPI.formatCurrency;
+      var currentUser = window.SmartTroAuth ? window.SmartTroAuth.getCurrentUser() : null;
+      var allPostsCache = [];
+      var myPostsCache = [];
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      // Hiển thị tab "Bài đăng của tôi" nếu đã đăng nhập là tenant hoặc admin
+      if (currentUser && (currentUser.role === "tenant" || currentUser.role === "admin")) {
+        document.getElementById("tabMyRmItem").classList.remove("d-none");
+        if (currentUser.phone) {
+          document.getElementById("rmPhone").value = currentUser.phone;
+        }
+      }
+
+      // Tải danh sách trường đại học vào dropdown
+      window.SmartTroAPI.getUniversities().then(function (unis) {
+        var sel = document.getElementById("rmUniversity");
+        (unis || []).forEach(function (u) {
+          var opt = document.createElement("option");
+          opt.value = u.name;
+          opt.textContent = u.name;
+          sel.appendChild(opt);
+        });
+      });
+
+      // Preview ảnh phòng và ảnh hợp đồng
+      function bindPreview(inputId, imgId) {
+        var inp = document.getElementById(inputId);
+        var img = document.getElementById(imgId);
+        inp.addEventListener("change", function () {
+          var file = inp.files && inp.files[0];
+          if (!file) {
+            img.style.display = "none";
+            img.src = "";
+            return;
+          }
+          var reader = new FileReader();
+          reader.onload = function (ev) {
+            img.src = ev.target.result;
+            img.style.display = "block";
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      bindPreview("rmRoomImgFile", "rmRoomImgPreview");
+      bindPreview("rmContractFile", "rmContractPreview");
+
+      // Nút mở modal đăng bài
+      document.getElementById("btnOpenPostRoommate").addEventListener("click", function () {
+        var user = window.SmartTroAuth ? window.SmartTroAuth.getCurrentUser() : null;
+        if (!user) {
+          window.location.href = "login.html?required=tenant&next=roommates.html";
+          return;
+        }
+        if (user.role === "landlord") {
+          if (window.showToast) {
+            window.showToast("Chức năng Tìm bạn ở ghép dành riêng cho tài khoản Người thuê phòng!");
+          } else {
+            alert("Chức năng Tìm bạn ở ghép dành riêng cho tài khoản Người thuê phòng!");
+          }
+          return;
+        }
+        $("#postRoommateModal").modal("show");
+      });
+
+      // Tải danh sách công khai
+      function loadPublicRoommates() {
+        var district = document.getElementById("rmFilterDistrict").value;
+        var gender = document.getElementById("rmFilterGender").value;
+        window.SmartTroAPI.getRoommatePosts({ district: district, gender: gender })
+          .then(function (list) {
+            allPostsCache = list || [];
+            renderPublicRoommates();
+          })
+          .catch(function () {
+            document.getElementById("roommatesListContainer").innerHTML =
+              '<div class="col-12"><div class="alert alert-warning">Không thể tải danh sách ở ghép lúc này.</div></div>';
+          });
+      }
+
+      function renderPublicRoommates() {
+        var q = (document.getElementById("rmSearchInput").value || "").trim().toLowerCase();
+        var list = allPostsCache.filter(function (p) {
+          if (!q) return true;
+          var hay = (
+            (p.title || "") + " " + (p.address || "") + " " +
+            (p.district || "") + " " + (p.universityName || "") + " " + (p.description || "")
+          ).toLowerCase();
+          return hay.indexOf(q) !== -1;
+        });
+
+        document.getElementById("badgeAllRmCount").textContent = list.length;
+        var container = document.getElementById("roommatesListContainer");
+
+        if (!list.length) {
+          container.innerHTML =
+            '<div class="col-12"><div class="card border-0 shadow-sm p-5 text-center">' +
+            '  <div style="font-size: 40px;">🤝</div>' +
+            '  <h5 class="font-weight-bold mt-2">Chưa có bài tìm bạn ở ghép nào phù hợp</h5>' +
+            '  <p class="text-muted mb-3">Bạn đang thuê phòng và muốn chia sẻ chi phí? Hãy là người đầu tiên đăng tin ở ghép có xác thực hợp đồng!</p>' +
+            '  <div><button type="button" class="btn btn-primary font-weight-bold" onclick="document.getElementById(\'btnOpenPostRoommate\').click()">+ Đăng bài tìm bạn ở ghép</button></div>' +
+            '</div></div>';
+          return;
+        }
+
+        container.innerHTML = list.map(function (p) {
+          var imgSrc = window.SmartTroAPI.resolveAsset(p.roomImageUrl || "images/s-1.jpg");
+          var genderTag = p.genderPref === "Nam"
+            ? '<span class="badge badge-info">♂ Tìm Nam</span>'
+            : p.genderPref === "Nữ"
+            ? '<span class="badge badge-danger" style="background:#ec4899;">♀ Tìm Nữ</span>'
+            : '<span class="badge badge-secondary">⚧ Nam/Nữ đều được</span>';
+
+          return (
+            '<div class="col-lg-4 col-md-6 mb-4">' +
+            '  <div class="rm-card h-100 d-flex flex-column">' +
+            '    <div class="position-relative">' +
+            '      <img src="' + imgSrc + '" class="rm-card-img" alt="' + escapeHtml(p.title) + '">' +
+            '      <div style="position:absolute;top:10px;left:10px;">' +
+            '        <span class="rm-verified-pill">✓ Đã xác minh Hợp đồng thuê</span>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="p-3 d-flex flex-column flex-fill">' +
+            '      <div class="d-flex justify-content-between align-items-center mb-1">' +
+            '        <span class="text-danger font-weight-bold" style="font-size: 1.05rem;">' + fmt(p.monthlyShare) + '/người/tháng</span>' +
+                     genderTag +
+            '      </div>' +
+            '      <h6 class="font-weight-bold text-dark mb-1">' + escapeHtml(p.title) + '</h6>' +
+            '      <div class="small text-muted mb-2">📍 ' + escapeHtml(p.address) + ' (' + escapeHtml(p.district) + ')</div>' +
+            (p.universityName
+              ? '<div class="small text-primary font-weight-bold mb-2">🎓 Gần ' + escapeHtml(p.universityName) + '</div>'
+              : '') +
+            '      <div class="small text-dark bg-light rounded p-2 mb-2">' +
+            '        <div>👥 Hiện đang ở: <strong>' + p.currentOccupants + '</strong> người • Cần tìm thêm: <strong class="text-success">' + p.needCount + '</strong> bạn</div>' +
+            (p.description ? '<div class="text-muted mt-1">' + escapeHtml(p.description) + '</div>' : '') +
+            '      </div>' +
+            '      <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">' +
+            '        <div class="small">' +
+            '          <div class="font-weight-bold text-dark">👤 ' + escapeHtml(p.tenantName) + '</div>' +
+            '          <div class="text-muted" style="font-size:11px;">' + escapeHtml(p.createdAt) + '</div>' +
+            '        </div>' +
+            '        <a href="tel:' + escapeHtml(p.phone) + '" class="btn btn-sm btn-success font-weight-bold">📞 ' + escapeHtml(p.phone) + '</a>' +
+            '      </div>' +
+            '    </div>' +
+            '  </div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      // Tải danh sách bài đăng của tôi
+      function loadMyRoommates() {
+        if (!currentUser || (currentUser.role !== "tenant" && currentUser.role !== "admin")) return;
+        window.SmartTroAPI.getMyRoommatePosts().then(function (list) {
+          myPostsCache = list || [];
+          document.getElementById("badgeMyRmCount").textContent = myPostsCache.length;
+          var container = document.getElementById("myRoommatesContainer");
+
+          if (!myPostsCache.length) {
+            container.innerHTML =
+              '<div class="col-12"><div class="alert alert-light border text-center py-4">Bạn chưa đăng bài tìm bạn ở ghép nào.</div></div>';
+            return;
+          }
+
+          container.innerHTML = myPostsCache.map(function (p) {
+            var badge =
+              p.status === "ACTIVE"
+                ? '<span class="badge badge-success p-2">● Đang hiển thị (Tự động duyệt)</span>'
+                : p.status === "FOUND"
+                ? '<span class="badge badge-info p-2">✓ Đã tìm đủ bạn</span>'
+                : p.status === "FLAGGED"
+                ? '<span class="badge badge-warning text-dark p-2">🚩 Đang chờ Admin kiểm tra</span>'
+                : '<span class="badge badge-danger p-2">✕ Đã gỡ bài</span>';
+
+            return (
+              '<div class="col-md-6 mb-3">' +
+              '  <div class="card border-0 shadow-sm p-3 h-100">' +
+              '    <div class="d-flex justify-content-between align-items-center mb-2">' +
+              '      <span class="small text-muted font-weight-bold">Mã #' + p.id + ' • ' + escapeHtml(p.createdAt) + '</span>' +
+                     badge +
+              '    </div>' +
+              '    <h6 class="font-weight-bold text-primary mb-1">' + escapeHtml(p.title) + '</h6>' +
+              '    <div class="small text-muted mb-2">📍 ' + escapeHtml(p.address) + ' • 💰 ' + fmt(p.monthlyShare) + '/người</div>' +
+              (p.moderationNote
+                ? '<div class="small bg-light p-2 rounded mb-2 text-muted">🛡️ ' + escapeHtml(p.moderationNote) + '</div>'
+                : '') +
+              '    <div class="small text-success font-weight-bold mb-3">🔒 Hợp đồng thuê phòng đã được lưu bảo mật (chỉ Admin có quyền xem).</div>' +
+              '    <div class="d-flex mt-auto" style="gap: 8px;">' +
+              (p.status === "ACTIVE"
+                ? '<button type="button" class="btn btn-sm btn-outline-info font-weight-bold flex-fill" onclick="handleMyRmStatus(' + p.id + ', \'FOUND\')">✓ Đánh dấu đã tìm đủ bạn</button>'
+                : p.status === "FOUND"
+                ? '<button type="button" class="btn btn-sm btn-outline-success font-weight-bold flex-fill" onclick="handleMyRmStatus(' + p.id + ', \'ACTIVE\')">↻ Mở lại bài đăng</button>'
+                : '') +
+              '      <button type="button" class="btn btn-sm btn-outline-danger" onclick="handleDeleteMyRm(' + p.id + ')">🗑️ Xóa bài</button>' +
+              '    </div>' +
+              '  </div>' +
+              '</div>'
+            );
+          }).join("");
+        });
+      }
+
+      window.handleMyRmStatus = function (id, nextStatus) {
+        window.SmartTroAPI.updateRoommateStatus(id, nextStatus).then(function () {
+          loadPublicRoommates();
+          loadMyRoommates();
+          if (window.showToast) window.showToast("Đã cập nhật trạng thái bài ở ghép #" + id);
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      window.handleDeleteMyRm = function (id) {
+        if (!window.confirm("Bạn chắc chắn muốn xóa bài tìm bạn ở ghép này?")) return;
+        window.SmartTroAPI.deleteRoommatePost(id).then(function () {
+          loadPublicRoommates();
+          loadMyRoommates();
+          if (window.showToast) window.showToast("Đã xóa bài tìm bạn ở ghép.");
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      // Submit form đăng bài ở ghép
+      document.getElementById("postRoommateForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var btn = document.getElementById("btnSubmitRoommate");
+        var contractFile = document.getElementById("rmContractFile").files[0];
+        var roomImgFile = document.getElementById("rmRoomImgFile").files[0];
+
+        if (!contractFile) {
+          if (window.showToast) window.showToast("Vui lòng chụp/tải ảnh Hợp đồng cho thuê phòng để xác minh!");
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "Đang tải ảnh bảo mật & xác minh...";
+
+        var uploadContractPromise = window.SmartTroAPI.uploadRoomImage(contractFile);
+        var uploadRoomPromise = roomImgFile
+          ? window.SmartTroAPI.uploadRoomImage(roomImgFile)
+          : Promise.resolve({ url: "images/s-1.jpg" });
+
+        Promise.all([uploadContractPromise, uploadRoomPromise])
+          .then(function (uploads) {
+            var contractUrl = uploads[0] && uploads[0].url;
+            var roomImageUrl = (uploads[1] && uploads[1].url) || "images/s-1.jpg";
+            if (!contractUrl) throw new Error("Tải ảnh Hợp đồng thuê phòng thất bại.");
+
+            return window.SmartTroAPI.createRoommatePost({
+              title: document.getElementById("rmTitle").value.trim(),
+              address: document.getElementById("rmAddress").value.trim(),
+              district: document.getElementById("rmDistrict").value,
+              monthlyShare: Number(document.getElementById("rmMonthlyShare").value),
+              currentOccupants: Number(document.getElementById("rmCurrentOccupants").value) || 1,
+              needCount: Number(document.getElementById("rmNeedCount").value) || 1,
+              genderPref: document.getElementById("rmGenderPref").value,
+              universityName: document.getElementById("rmUniversity").value,
+              phone: document.getElementById("rmPhone").value.trim(),
+              description: document.getElementById("rmDescription").value.trim(),
+              roomImageUrl: roomImageUrl,
+              rentalContractUrl: contractUrl
+            });
+          })
+          .then(function (res) {
+            $("#postRoommateModal").modal("hide");
+            document.getElementById("postRoommateForm").reset();
+            document.getElementById("rmRoomImgPreview").style.display = "none";
+            document.getElementById("rmContractPreview").style.display = "none";
+            if (currentUser && currentUser.phone) {
+              document.getElementById("rmPhone").value = currentUser.phone;
+            }
+            loadPublicRoommates();
+            loadMyRoommates();
+            var msg =
+              res && res.status === "FLAGGED"
+                ? "🚩 Bài đăng đang tạm giữ để Admin kiểm tra nội dung (" + (res.moderationNote || "") + ")"
+                : "✓ Tự động duyệt thành công! Bài tìm bạn ở ghép của bạn đã hiển thị công khai.";
+            if (window.showToast) window.showToast(msg);
+          })
+          .catch(function (err) {
+            if (window.showToast) window.showToast(err.message || "Có lỗi xảy ra khi đăng bài.");
+            else alert(err.message || "Có lỗi xảy ra khi đăng bài.");
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = "🚀 Gửi xác minh & Đăng bài ngay";
+          });
+      });
+
+      document.getElementById("rmFilterDistrict").addEventListener("change", loadPublicRoommates);
+      document.getElementById("rmFilterGender").addEventListener("change", loadPublicRoommates);
+      document.getElementById("rmSearchInput").addEventListener("input", renderPublicRoommates);
+
+      loadPublicRoommates();
+      loadMyRoommates();
+    });
+  </script>
+</body>
+
+</html>

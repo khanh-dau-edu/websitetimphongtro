@@ -5,7 +5,7 @@
   <meta charset="utf-8" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
-  <title>Admin Hậu Kiểm Tin Gắn Cờ, Báo Cáo & Duyệt eKYC - Trọ Thông Minh</title>
+  <title>Trung Tâm Quản Trị Admin - Hậu Kiểm, Tài Khoản & Blacklist - Trọ Thông Minh</title>
 
   <!-- Bootstrap 4 core CSS -->
   <link rel="stylesheet" type="text/css" href="../css/bootstrap.css" />
@@ -45,30 +45,21 @@
     </header>
   </div>
 
-  <!-- Nội dung Admin Hậu Kiểm, Báo Cáo Vi Phạm & Duyệt eKYC -->
+  <!-- Nội dung Trung Tâm Quản Trị Admin (5 Tab) -->
   <section class="layout_padding2">
     <div class="container">
       <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap: 10px;">
         <div class="heading_container">
-          <h2>Trung Tâm Hậu Kiểm & Duyệt eKYC</h2>
+          <h2>Trung Tâm Quản Trị & Hậu Kiểm Admin</h2>
         </div>
-        <button type="button" id="btnResetDemoFlagged" class="btn btn-sm btn-outline-secondary">
-          🔄 Khôi phục dữ liệu mẫu
-        </button>
       </div>
 
       <!-- 4 Thẻ thống kê nhanh -->
       <div class="row mb-3">
         <div class="col-lg-3 col-6 mb-2">
           <div class="card border-0 shadow-sm p-3 bg-white h-100">
-            <div class="small text-muted font-weight-bold">🚩 TIN ĐANG BỊ GẮN CỜ</div>
+            <div class="small text-muted font-weight-bold">🚩 TIN BỊ GẮN CỜ</div>
             <div class="h3 font-weight-bold text-danger mb-0" id="statFlaggedCount">0</div>
-          </div>
-        </div>
-        <div class="col-lg-3 col-6 mb-2">
-          <div class="card border-0 shadow-sm p-3 bg-white h-100">
-            <div class="small text-muted font-weight-bold">📢 BÁO CÁO TỪ SINH VIÊN</div>
-            <div class="h3 font-weight-bold text-warning mb-0" id="statReportCount">0</div>
           </div>
         </div>
         <div class="col-lg-3 col-6 mb-2">
@@ -79,34 +70,54 @@
         </div>
         <div class="col-lg-3 col-6 mb-2">
           <div class="card border-0 shadow-sm p-3 bg-white h-100">
-            <div class="small text-muted font-weight-bold">✅ ĐÃ XỬ LÝ TRONG PHIÊN</div>
-            <div class="h3 font-weight-bold text-success mb-0" id="statProcessedCount">0</div>
+            <div class="small text-muted font-weight-bold">👥 TỔNG TÀI KHOẢN</div>
+            <div class="h3 font-weight-bold text-info mb-0" id="statUsersCount">0</div>
+          </div>
+        </div>
+        <div class="col-lg-3 col-6 mb-2">
+          <div class="card border-0 shadow-sm p-3 bg-white h-100">
+            <div class="small text-muted font-weight-bold">🚫 SĐT & TỪ KHÓA BLACKLIST</div>
+            <div class="h3 font-weight-bold text-dark mb-0" id="statBlacklistCount">0</div>
           </div>
         </div>
       </div>
 
-      <!-- 3 Tab: Tin bị gắn cờ, Báo cáo từ sinh viên & Hồ sơ eKYC -->
+      <!-- 5 Tab Quản Trị -->
       <ul class="nav nav-pills mb-3" id="adminReviewTabs" role="tablist">
         <li class="nav-item mr-2 mb-2">
-          <a class="nav-link active font-weight-bold" id="tab-flagged-btn" data-toggle="pill" href="#tabFlagged"
-            role="tab">
-            🚩 Tin Đăng Bị Gắn Cờ Tự Động
+          <a class="nav-link active font-weight-bold" id="tab-flagged-btn" data-toggle="pill" href="#tabFlagged" role="tab">
+            🚩 Tin Gắn Cờ Tự Động
           </a>
         </li>
         <li class="nav-item mr-2 mb-2">
           <a class="nav-link font-weight-bold" id="tab-reports-btn" data-toggle="pill" href="#tabReports" role="tab">
-            📢 Báo Cáo Vi Phạm Từ Sinh Viên <span class="badge badge-light ml-1" id="badgeTabReports">0</span>
+            📢 Báo Cáo Vi Phạm <span class="badge badge-light ml-1" id="badgeTabReports">0</span>
+          </a>
+        </li>
+        <li class="nav-item mr-2 mb-2">
+          <a class="nav-link font-weight-bold" id="tab-ekyc-btn" data-toggle="pill" href="#tabEkyc" role="tab">
+            🪪 Duyệt hồ sơ eKYC
+          </a>
+        </li>
+        <li class="nav-item mr-2 mb-2">
+          <a class="nav-link font-weight-bold" id="tab-users-btn" data-toggle="pill" href="#tabUsers" role="tab">
+            👥 Quản Lý Tài Khoản
+          </a>
+        </li>
+        <li class="nav-item mr-2 mb-2">
+          <a class="nav-link font-weight-bold" id="tab-blacklist-btn" data-toggle="pill" href="#tabBlacklist" role="tab">
+            🚫 Bộ Lọc Blacklist
           </a>
         </li>
         <li class="nav-item mb-2">
-          <a class="nav-link font-weight-bold" id="tab-ekyc-btn" data-toggle="pill" href="#tabEkyc" role="tab">
-            🪪 Duyệt Hồ Sơ eKYC Chủ Trọ
+          <a class="nav-link font-weight-bold" id="tab-roommates-btn" data-toggle="pill" href="#tabRoommates" role="tab">
+            🤝 Ở Ghép & Hợp Đồng <span class="badge badge-light ml-1" id="badgeTabRoommates">0</span>
           </a>
         </li>
       </ul>
 
       <div class="tab-content">
-        <!-- TAB 1: Danh sách tin bị gắn cờ -->
+        <!-- TAB 1: Tin đăng bị gắn cờ tự động -->
         <div class="tab-pane fade show active" id="tabFlagged" role="tabpanel">
           <div id="flaggedListContainer"></div>
         </div>
@@ -116,9 +127,121 @@
           <div id="reportsListContainer"></div>
         </div>
 
-        <!-- TAB 3: Duyệt hồ sơ eKYC -->
+        <!-- TAB 3: Duyệt hồ sơ eKYC nâng cao (Chỉ Luồng Vàng cần Admin duyệt tay) -->
         <div class="tab-pane fade" id="tabEkyc" role="tabpanel">
+          <div class="card border-0 shadow-sm p-3 mb-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap: 10px;">
+              <div class="small text-muted">
+                <strong>Cơ chế Phân luồng tự động 3 tầng:</strong> 🟢 Luồng Xanh tự duyệt • 🔴 Luồng Đỏ tự từ chối • <strong>🟡 Chỉ Luồng Vàng cần Admin duyệt tay</strong>.
+              </div>
+              <select id="ekycLaneFilter" class="form-control form-control-sm" style="width: auto;">
+                <option value="PENDING" selected>🟡 Luồng Vàng — Chờ Admin duyệt</option>
+                <option value="ALL">Tất cả hồ sơ (Gồm cả Tự duyệt & Tự từ chối)</option>
+                <option value="APPROVED">🟢 Đã duyệt / Tự động duyệt</option>
+                <option value="REJECTED">🔴 Đã từ chối / Tự động từ chối</option>
+              </select>
+            </div>
+          </div>
           <div class="row" id="ekycListContainer"></div>
+        </div>
+
+        <!-- TAB 4: Quản lý Tài khoản Chủ trọ & Người thuê -->
+        <div class="tab-pane fade" id="tabUsers" role="tabpanel">
+          <div class="card border-0 shadow-sm p-3 mb-3">
+            <div class="row align-items-center">
+              <div class="col-md-4 mb-2 mb-md-0">
+                <select id="userRoleFilter" class="form-control form-control-sm">
+                  <option value="ALL">Tất cả vai trò (Chủ trọ, Khách thuê, Admin)</option>
+                  <option value="landlord">🏠 Chỉ tài khoản Chủ trọ</option>
+                  <option value="tenant">🎓 Chỉ tài khoản Khách thuê / Sinh viên</option>
+                  <option value="admin">🛡️ Quản trị viên (Admin)</option>
+                </select>
+              </div>
+              <div class="col-md-5 mb-2 mb-md-0">
+                <input type="text" id="userSearchInput" class="form-control form-control-sm" placeholder="🔍 Tìm theo tên, email hoặc số điện thoại...">
+              </div>
+              <div class="col-md-3 text-md-right small text-muted" id="userFilterSummary">
+                Đang hiển thị tất cả tài khoản
+              </div>
+            </div>
+          </div>
+          <div class="card border-0 shadow-sm p-2">
+            <div class="table-responsive">
+              <table class="table table-hover table-sm mb-0 align-middle">
+                <thead class="thead-light">
+                  <tr>
+                    <th>ID</th>
+                    <th>Họ tên & Email</th>
+                    <th>SĐT</th>
+                    <th>Vai trò</th>
+                    <th>eKYC</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Thao tác quản trị</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 5: Quản lý Blacklist SĐT & Từ khóa spam/lừa đảo cọc -->
+        <div class="tab-pane fade" id="tabBlacklist" role="tabpanel">
+          <div class="row">
+            <!-- Cột trái: Danh sách đen SĐT -->
+            <div class="col-lg-6 mb-4">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <h5 class="font-weight-bold text-danger border-bottom pb-2 mb-3">📵 Danh Sách Đen SĐT Lừa Đảo</h5>
+                <form id="addBlacklistPhoneForm" class="mb-3">
+                  <div class="form-row">
+                    <div class="col-5">
+                      <input type="tel" id="blPhoneInput" class="form-control form-control-sm" placeholder="SĐT (VD: 0988123456)" required>
+                    </div>
+                    <div class="col-5">
+                      <input type="text" id="blPhoneReason" class="form-control form-control-sm" placeholder="Lý do chặn..." required>
+                    </div>
+                    <div class="col-2">
+                      <button type="submit" class="btn btn-danger btn-sm btn-block font-weight-bold">+ Thêm</button>
+                    </div>
+                  </div>
+                </form>
+                <div id="blacklistPhonesContainer"></div>
+              </div>
+            </div>
+
+            <!-- Cột phải: Danh sách từ khóa spam/cọc -->
+            <div class="col-lg-6 mb-4">
+              <div class="card border-0 shadow-sm p-3 h-100">
+                <h5 class="font-weight-bold text-primary border-bottom pb-2 mb-3">🚫 Từ Khóa Spam / Lừa Đảo Cọc</h5>
+                <form id="addBlacklistKeywordForm" class="mb-3">
+                  <div class="form-row">
+                    <div class="col-6">
+                      <input type="text" id="blKeywordInput" class="form-control form-control-sm" placeholder="Từ khóa (VD: chuyển cọc trước)" required>
+                    </div>
+                    <div class="col-4">
+                      <select id="blKeywordCategory" class="form-control form-control-sm">
+                        <option value="Lừa đảo cọc">Lừa đảo cọc</option>
+                        <option value="Spam quảng cáo">Spam quảng cáo</option>
+                        <option value="Từ khóa nhạy cảm">Từ khóa nhạy cảm</option>
+                      </select>
+                    </div>
+                    <div class="col-2">
+                      <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold">+ Thêm</button>
+                    </div>
+                  </div>
+                </form>
+                <div id="blacklistKeywordsContainer"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 6: Hậu kiểm Tin Ở Ghép & Xem Hợp Đồng Thuê Phòng (Bảo mật chỉ Admin thấy) -->
+        <div class="tab-pane fade" id="tabRoommates" role="tabpanel">
+          <div class="alert alert-info small mb-3">
+            🔒 <strong>Bảo mật Hợp đồng thuê phòng:</strong> Chỉ Quản trị viên (Admin) mới nhìn thấy ảnh Hợp đồng cho thuê phòng của người thuê để hậu kiểm chống tin lùa gà. Người dùng khác chỉ thấy huy hiệu xác minh.
+          </div>
+          <div class="row" id="adminRoommatesContainer"></div>
         </div>
       </div>
     </div>
@@ -139,43 +262,52 @@
   <script>
     document.addEventListener("DOMContentLoaded", function () {
       var fmt = window.SmartTroAPI.formatCurrency;
+      var usersCache = [];
+      var ekycCache = [];
 
-      // Mở sẵn tab nếu URL có hash hoặc ?tab=reports / ?tab=ekyc
       var params = new URLSearchParams(window.location.search);
       var initialTab = params.get("tab");
-      if (initialTab === "reports") {
-        $("#tab-reports-btn").tab("show");
-      } else if (initialTab === "ekyc") {
-        $("#tab-ekyc-btn").tab("show");
-      }
+      if (initialTab === "reports") $("#tab-reports-btn").tab("show");
+      else if (initialTab === "ekyc") $("#tab-ekyc-btn").tab("show");
+      else if (initialTab === "users") $("#tab-users-btn").tab("show");
+      else if (initialTab === "blacklist") $("#tab-blacklist-btn").tab("show");
+      else if (initialTab === "roommates") $("#tab-roommates-btn").tab("show");
 
       function loadAdminData() {
         Promise.all([
           window.SmartTroAPI.getFlaggedData(),
-          window.SmartTroAPI.getViolationReports()
+          window.SmartTroAPI.getViolationReports(),
+          window.SmartTroAPI.getUsers(),
+          window.SmartTroAPI.getBlacklist(),
+          window.SmartTroAPI.getAdminRoommatePosts().catch(function () { return []; })
         ]).then(function (res) {
-          var data = res[0];
+          var data = res[0] || {};
           var reports = res[1] || [];
+          usersCache = res[2] || [];
+          var blacklist = res[3] || { phones: [], keywords: [] };
+          var adminRoommates = res[4] || [];
+
           var flaggedRooms = data.flaggedRooms || [];
-          var ekycRequests = data.ekycRequests || [];
+          ekycCache = data.ekycRequests || [];
 
           var pendingFlags = flaggedRooms.filter(function (f) { return f.status === "FLAGGED"; }).length;
           var pendingReports = reports.filter(function (r) { return r.status === "PENDING"; }).length;
-          var pendingEkyc = ekycRequests.filter(function (e) { return e.status === "PENDING"; }).length;
-          var processed =
-            (flaggedRooms.length - pendingFlags) +
-            (reports.length - pendingReports) +
-            (ekycRequests.length - pendingEkyc);
+          var pendingEkyc = ekycCache.filter(function (e) { return e.status === "PENDING"; }).length;
 
           document.getElementById("statFlaggedCount").textContent = pendingFlags;
-          document.getElementById("statReportCount").textContent = pendingReports;
           document.getElementById("badgeTabReports").textContent = pendingReports;
+          document.getElementById("badgeTabRoommates").textContent = adminRoommates.length;
           document.getElementById("statEkycCount").textContent = pendingEkyc;
-          document.getElementById("statProcessedCount").textContent = processed;
+          document.getElementById("statUsersCount").textContent = usersCache.length;
+          document.getElementById("statBlacklistCount").textContent =
+            (blacklist.phones.length || 0) + " SĐT / " + (blacklist.keywords.length || 0) + " từ";
 
           renderFlaggedRooms(flaggedRooms);
           renderViolationReports(reports);
-          renderEkycRequests(ekycRequests);
+          renderEkycRequests();
+          renderUsersTable();
+          renderBlacklist(blacklist);
+          renderAdminRoommates(adminRoommates);
         });
       }
 
@@ -188,14 +320,12 @@
 
         container.innerHTML = list.map(function (item) {
           var isPending = item.status === "FLAGGED";
-          var statusBadge = "";
-          if (item.status === "APPROVED") {
-            statusBadge = '<span class="badge badge-success p-2">✓ Đã duyệt (Chuyển ACTIVE)</span>';
-          } else if (item.status === "REJECTED") {
-            statusBadge = '<span class="badge badge-secondary p-2">✕ Đã từ chối & gỡ tin</span>';
-          } else {
-            statusBadge = '<span class="badge badge-danger p-2">🚩 Chờ hậu kiểm (Trust Score: ' + item.trustScore + '/100)</span>';
-          }
+          var statusBadge =
+            item.status === "APPROVED"
+              ? '<span class="badge badge-success p-2">✓ Đã duyệt (Chuyển ACTIVE)</span>'
+              : item.status === "REJECTED"
+              ? '<span class="badge badge-secondary p-2">✕ Đã từ chối & gỡ tin</span>'
+              : '<span class="badge badge-danger p-2">🚩 Chờ hậu kiểm (Trust Score: ' + item.trustScore + '/100)</span>';
 
           var reasonsHtml = (item.reasons || []).map(function (r) {
             return '<span class="flag-reason-badge">⚠️ ' + r + '</span>';
@@ -208,31 +338,31 @@
             '<div class="card border-0 shadow-sm mb-3 p-3">' +
             '  <div class="row align-items-center">' +
             '    <div class="col-md-3 mb-2 mb-md-0">' +
-            '      <img src="' + window.SmartTroAPI.resolveAsset(item.image) + '" class="w-100 rounded" style="height:140px;object-fit:cover;" alt="' + item.title + '">' +
+            '      <img src="' + window.SmartTroAPI.resolveAsset(item.image) + '" class="w-100 rounded" style="height:145px;object-fit:cover;" alt="' + item.title + '">' +
             '    </div>' +
             '    <div class="col-md-6">' +
             '      <div class="d-flex justify-content-between align-items-center flex-wrap mb-1">' +
             '        <span class="small font-weight-bold text-muted">Mã: #' + item.id + ' • ' + (item.submittedAt || "") + '</span>' +
-            statusBadge +
+                     statusBadge +
             '      </div>' +
             '      <h5 class="font-weight-bold text-primary mb-1">' + item.title + '</h5>' +
             '      <div class="small text-muted mb-2">📍 ' + item.address + ' • 👤 ' + item.landlordName + ' (' + item.landlordPhone + ')</div>' +
             '      <div class="mb-2">' +
             '        <span class="metric-pill price-pill mr-1">Giá thuê: ' + fmt(item.price) + ' (' + item.area + 'm²)</span>' +
             '        <span class="metric-pill mr-1">⚡ Điện: ' + fmt(sp.electricity) + '/kWh</span>' +
-            '        <span class="metric-pill">💧 Nước: ' + fmt(sp.water) + '/m³</span>' +
+            '        <span class="metric-pill mr-1">💧 Nước: ' + fmt(sp.water) + (sp.waterUnit === "month" ? '/tháng' : '/m³') + '</span>' +
+            '        <span class="metric-pill">🧹 Dịch vụ: ' + (Number(sp.trash) === 0 ? 'Miễn phí' : fmt(sp.trash) + '/tháng') + '</span>' +
             '      </div>' +
             '      <div class="mb-2">' + reasonsHtml + '</div>' +
             '      <div class="small text-muted">' +
-            '        <strong>Chi tiết AI/Rule:</strong> ' +
-            (checks.pHash ? checks.pHash.detail : "") + ' | ' +
-            (checks.price ? checks.price.detail : "") +
+            (checks.blacklistPhone ? '<div>• <strong>SĐT Blacklist:</strong> ' + checks.blacklistPhone.detail + '</div>' : '') +
+            (checks.pHash ? '<div>• <strong>Kiểm tra ảnh trùng (pHash):</strong> ' + checks.pHash.detail + '</div>' : '') +
             '      </div>' +
             '    </div>' +
             '    <div class="col-md-3 text-md-right mt-3 mt-md-0">' +
             (isPending
               ? '<button type="button" class="btn btn-success btn-sm btn-block font-weight-bold mb-2" onclick="handleFlagAction(\'' + item.id + '\', \'APPROVED\')">✓ Duyệt tin (ACTIVE)</button>' +
-              '<button type="button" class="btn btn-outline-danger btn-sm btn-block font-weight-bold" onclick="handleFlagAction(\'' + item.id + '\', \'REJECTED\')">✕ Từ chối & Gỡ tin</button>'
+                '<button type="button" class="btn btn-outline-danger btn-sm btn-block font-weight-bold" onclick="handleFlagAction(\'' + item.id + '\', \'REJECTED\')">✕ Từ chối & Gỡ tin</button>'
               : '<button type="button" class="btn btn-outline-secondary btn-sm btn-block" onclick="handleFlagAction(\'' + item.id + '\', \'FLAGGED\')">Hoàn tác trạng thái</button>') +
             '    </div>' +
             '  </div>' +
@@ -247,42 +377,37 @@
           container.innerHTML = '<div class="alert alert-success">Hiện chưa có báo cáo vi phạm nào từ người dùng.</div>';
           return;
         }
-
         container.innerHTML = reports.map(function (rp) {
           var isPending = rp.status === "PENDING";
-          var statusHtml = "";
-          if (rp.status === "RESOLVED") {
-            statusHtml = '<span class="badge badge-danger p-2">🛑 Đã xác nhận vi phạm & Khóa phòng #' + rp.roomId + '</span>';
-          } else if (rp.status === "DISMISSED") {
-            statusHtml = '<span class="badge badge-secondary p-2">✓ Đã bác bỏ báo cáo (Giữ phòng ACTIVE)</span>';
-          } else {
-            statusHtml = '<span class="badge badge-warning text-dark p-2">⏳ Chờ xác minh thực tế</span>';
-          }
+          var statusHtml =
+            rp.status === "RESOLVED"
+              ? '<span class="badge badge-danger p-2">🛑 Đã xác nhận vi phạm & Khóa phòng #' + rp.roomId + '</span>'
+              : rp.status === "DISMISSED"
+              ? '<span class="badge badge-secondary p-2">✓ Đã bác bỏ báo cáo</span>'
+              : '<span class="badge badge-warning text-dark p-2">⏳ Chờ xác minh thực tế</span>';
 
           return (
             '<div class="card border-0 shadow-sm mb-3 p-3">' +
             '  <div class="row align-items-center">' +
             '    <div class="col-md-8">' +
             '      <div class="d-flex justify-content-between align-items-center flex-wrap mb-1" style="gap:6px;">' +
-            '        <span class="small font-weight-bold text-muted">Mã báo cáo: #' + rp.id + ' • Gửi lúc: ' + (rp.createdAt || "") + '</span>' +
-            statusHtml +
+            '        <span class="small font-weight-bold text-muted">Mã: #' + rp.id + ' • ' + (rp.createdAt || "") + '</span>' +
+                     statusHtml +
             '      </div>' +
             '      <h5 class="font-weight-bold text-primary mb-1">' +
-            '        Phòng bị phản ánh: <a href="../room-detail.html?id=' + rp.roomId + '" class="text-primary">#' + rp.roomId + ' - ' + (rp.roomTitle || "Phòng trọ") + ' ↗</a>' +
+            '        Phòng: <a href="../room-detail.html?id=' + rp.roomId + '" class="text-primary">#' + rp.roomId + ' - ' + (rp.roomTitle || "Phòng trọ") + ' ↗</a>' +
             '      </h5>' +
             '      <div class="mb-2">' +
-            '        <span class="flag-reason-badge">📢 Lý do: ' + rp.reason + '</span>' +
-            '        <span class="metric-pill">👤 Người báo cáo: ' + (rp.reporterName || "Sinh viên") + ' (' + (rp.reporterPhone || "Ẩn SĐT") + ')</span>' +
+            '        <span class="flag-reason-badge">📢 ' + rp.reason + '</span>' +
+            '        <span class="metric-pill">👤 ' + (rp.reporterName || "Sinh viên") + ' (' + (rp.reporterPhone || "") + ')</span>' +
             '      </div>' +
-            '      <div class="p-2 rounded bg-light small text-dark border-left border-danger" style="border-left-width: 4px !important;">' +
-            '        <strong>Nội dung phản ánh:</strong> "' + (rp.detail || "") + '"' +
-            '      </div>' +
+            '      <div class="p-2 rounded bg-light small text-dark border-left border-danger" style="border-left-width: 4px !important;">"' + (rp.detail || "") + '"</div>' +
             '    </div>' +
             '    <div class="col-md-4 text-md-right mt-3 mt-md-0">' +
             (isPending
               ? '<button type="button" class="btn btn-danger btn-sm btn-block font-weight-bold mb-2" onclick="handleReportAction(\'' + rp.id + '\', \'RESOLVED\')">🛑 Đình chỉ tin đăng vi phạm</button>' +
-                '<button type="button" class="btn btn-outline-success btn-sm btn-block font-weight-bold" onclick="handleReportAction(\'' + rp.id + '\', \'DISMISSED\')">✓ Bác bỏ báo cáo (Tin hợp lệ)</button>'
-              : '<button type="button" class="btn btn-outline-secondary btn-sm btn-block" onclick="handleReportAction(\'' + rp.id + '\', \'PENDING\')">Hoàn tác (Mở lại phòng & chờ duyệt)</button>') +
+                '<button type="button" class="btn btn-outline-success btn-sm btn-block font-weight-bold" onclick="handleReportAction(\'' + rp.id + '\', \'DISMISSED\')">✓ Bác bỏ báo cáo</button>'
+              : '<button type="button" class="btn btn-outline-secondary btn-sm btn-block" onclick="handleReportAction(\'' + rp.id + '\', \'PENDING\')">Hoàn tác</button>') +
             '    </div>' +
             '  </div>' +
             '</div>'
@@ -290,42 +415,77 @@
         }).join("");
       }
 
-      function renderEkycRequests(list) {
+      function renderEkycRequests() {
         var container = document.getElementById("ekycListContainer");
+        var filterEl = document.getElementById("ekycLaneFilter");
+        var filterVal = filterEl ? filterEl.value : "PENDING";
+        var list = (ekycCache || []).filter(function (req) {
+          return filterVal === "ALL" ? true : req.status === filterVal;
+        });
+
+        if (!list.length) {
+          container.innerHTML =
+            '<div class="col-12"><div class="alert alert-success mb-0">' +
+            (filterVal === "PENDING"
+              ? "✓ Hiện không có hồ sơ Luồng Vàng nào đang chờ Admin duyệt tay."
+              : "Chưa có hồ sơ eKYC nào trong nhóm trạng thái này.") +
+            "</div></div>";
+          return;
+        }
+
         container.innerHTML = list.map(function (req) {
           var isPending = req.status === "PENDING";
           var matchColor = req.faceMatchScore >= 85 ? "text-success" : "text-danger";
+          var statusHtml =
+            req.status === "APPROVED"
+              ? '<span class="badge badge-success p-2">✓ Đã cấp tích xanh</span>'
+              : req.status === "REJECTED"
+              ? '<span class="badge badge-danger p-2">✕ Đã từ chối</span>'
+              : '<span class="badge badge-warning text-dark p-2">⏳ Chờ duyệt eKYC</span>';
 
-          var statusHtml = "";
-          if (req.status === "APPROVED") {
-            statusHtml = '<span class="badge badge-success p-2">✓ Đã cấp tích xanh Chủ trọ xác thực</span>';
-          } else if (req.status === "REJECTED") {
-            statusHtml = '<span class="badge badge-danger p-2">✕ Đã từ chối hồ sơ</span>';
-          } else {
-            statusHtml = '<span class="badge badge-warning text-dark p-2">⏳ Chờ duyệt eKYC</span>';
-          }
+          var cccdFrontImg = window.SmartTroAPI.resolveAsset(req.cccdImageUrl || "images/about-img.jpg");
+          var cccdBackImg = window.SmartTroAPI.resolveAsset(req.cccdBackImageUrl || req.cccdImageUrl || "images/about-img.jpg");
+          var docImg = window.SmartTroAPI.resolveAsset(req.ownershipDocUrl || "images/s-4.jpg");
 
           return (
             '<div class="col-lg-6 mb-3">' +
             '  <div class="card border-0 shadow-sm p-3 h-100">' +
             '    <div class="d-flex justify-content-between align-items-center mb-2">' +
             '      <strong class="text-primary">Hồ sơ #' + req.id + '</strong>' +
-            statusHtml +
+                   statusHtml +
             '    </div>' +
             '    <h5 class="font-weight-bold mb-1">👤 ' + req.landlordName + '</h5>' +
             '    <div class="small text-muted mb-2">📞 ' + req.phone + ' • 🏠 ' + req.address + '</div>' +
+
+            '    <div class="row no-gutters mb-2" style="gap: 6px;">' +
+            '      <div class="col">' +
+            '        <div class="small font-weight-bold text-muted mb-1">🪪 CCCD Mặt trước</div>' +
+            '        <a href="' + cccdFrontImg + '" target="_blank"><img src="' + cccdFrontImg + '" class="w-100 rounded border" style="height:88px;object-fit:cover;"></a>' +
+            '      </div>' +
+            '      <div class="col">' +
+            '        <div class="small font-weight-bold text-muted mb-1">🪪 CCCD Mặt sau</div>' +
+            '        <a href="' + cccdBackImg + '" target="_blank"><img src="' + cccdBackImg + '" class="w-100 rounded border" style="height:88px;object-fit:cover;"></a>' +
+            '      </div>' +
+            '      <div class="col">' +
+            '        <div class="small font-weight-bold text-muted mb-1">📄 Giấy tờ chủ trọ</div>' +
+            (String(docImg).toLowerCase().endsWith(".pdf")
+              ? '<a href="' + docImg + '" target="_blank" class="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center" style="height:88px;">📄 Mở file PDF</a>'
+              : '<a href="' + docImg + '" target="_blank"><img src="' + docImg + '" class="w-100 rounded border" style="height:88px;object-fit:cover;"></a>') +
+            '      </div>' +
+            '    </div>' +
+
             '    <div class="cccd-mock-card mb-3">' +
             '      <div class="d-flex justify-content-between font-weight-bold mb-1">' +
-            '        <span>🪪 CCCD Gắn Chip: ' + req.cccdNumber + '</span>' +
-            '        <span class="' + matchColor + '">AI Face Match: ' + req.faceMatchScore + '%</span>' +
+            '        <span>🪪 CCCD: ' + req.cccdNumber + '</span>' +
+            '        <span class="' + matchColor + '">Điểm tin cậy: ' + req.faceMatchScore + '%</span>' +
             '      </div>' +
-            '      <div>• <strong>Kết quả OCR:</strong> ' + req.ocrStatus + '</div>' +
-            '      <div>• <strong>Giấy tờ nhà trọ:</strong> ' + req.propertyDoc + '</div>' +
+            '      <div>• <strong>Phân luồng:</strong> ' + req.ocrStatus + '</div>' +
+            '      <div>• <strong>Giấy tờ:</strong> ' + req.propertyDoc + '</div>' +
             '    </div>' +
             '    <div class="d-flex mt-auto" style="gap: 8px;">' +
             (isPending
               ? '<button type="button" class="btn btn-success btn-sm font-weight-bold flex-fill" onclick="handleEkycAction(\'' + req.id + '\', \'APPROVED\')">✓ Duyệt eKYC</button>' +
-              '<button type="button" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill" onclick="handleEkycAction(\'' + req.id + '\', \'REJECTED\')">✕ Từ chối</button>'
+                '<button type="button" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill" onclick="handleEkycAction(\'' + req.id + '\', \'REJECTED\')">✕ Từ chối</button>'
               : '<button type="button" class="btn btn-outline-secondary btn-sm flex-fill" onclick="handleEkycAction(\'' + req.id + '\', \'PENDING\')">Đặt lại chờ duyệt</button>') +
             '    </div>' +
             '  </div>' +
@@ -334,53 +494,298 @@
         }).join("");
       }
 
+      function renderUsersTable() {
+        var roleFilter = document.getElementById("userRoleFilter").value;
+        var q = (document.getElementById("userSearchInput").value || "").trim().toLowerCase();
+
+        var filtered = usersCache.filter(function (u) {
+          if (roleFilter !== "ALL" && u.role !== roleFilter) return false;
+          if (q) {
+            var hay = (u.name + " " + u.email + " " + (u.phone || "")).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        document.getElementById("userFilterSummary").textContent =
+          "Hiển thị " + filtered.length + " / " + usersCache.length + " tài khoản";
+
+        var tbody = document.getElementById("usersTableBody");
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">Không tìm thấy tài khoản phù hợp.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(function (u) {
+          var isLocked = u.status === "LOCKED";
+          var roleBadge =
+            u.role === "admin"
+              ? '<span class="badge badge-danger">Admin</span>'
+              : u.role === "landlord"
+              ? '<span class="badge badge-warning text-dark">Chủ trọ</span>'
+              : '<span class="badge badge-info">Khách thuê</span>';
+
+          var ekycBadge = u.verifiedEkyc
+            ? '<span class="badge badge-success">✓ Đã xác thực</span>'
+            : '<span class="badge badge-light border text-muted">Chưa xác thực</span>';
+
+          var statusBadge = isLocked
+            ? '<span class="badge badge-danger">🔒 Đã khóa</span>'
+            : '<span class="badge badge-success">● Hoạt động</span>';
+
+          var actions = "";
+          if (u.role !== "admin") {
+            actions +=
+              '<button type="button" class="btn btn-sm ' + (isLocked ? "btn-success" : "btn-outline-warning text-dark") + ' mr-1 mb-1" onclick="handleToggleUserStatus(' + u.id + ', \'' + (isLocked ? "ACTIVE" : "LOCKED") + '\')">' +
+              (isLocked ? "🔓 Mở khóa" : "🔒 Khóa") +
+              "</button>";
+
+            if (u.role === "landlord") {
+              actions +=
+                '<button type="button" class="btn btn-sm ' + (u.verifiedEkyc ? "btn-outline-secondary" : "btn-outline-success") + ' mr-1 mb-1" onclick="handleToggleUserVerify(' + u.id + ', ' + (!u.verifiedEkyc) + ')">' +
+                (u.verifiedEkyc ? "Gỡ tích xanh" : "✓ Cấp tích xanh") +
+                "</button>";
+            }
+
+            if (u.phone) {
+              actions +=
+                '<button type="button" class="btn btn-sm btn-outline-dark mr-1 mb-1" onclick="handleQuickBlacklistPhone(\'' + u.phone + '\', \'' + u.name.replace(/'/g, "") + '\')">🚫 Chặn SĐT</button>';
+            }
+
+            actions +=
+              '<button type="button" class="btn btn-sm btn-outline-danger mb-1" onclick="handleDeleteUser(' + u.id + ', \'' + u.email + '\')">🗑️</button>';
+          } else {
+            actions = '<span class="small text-muted">Tài khoản hệ thống</span>';
+          }
+
+          return (
+            '<tr class="' + (isLocked ? "table-secondary" : "") + '">' +
+            '  <td class="font-weight-bold">#' + u.id + '</td>' +
+            '  <td><div class="font-weight-bold text-dark">' + u.name + '</div><small class="text-muted">' + u.email + '</small></td>' +
+            '  <td>' + (u.phone || "—") + '</td>' +
+            '  <td>' + roleBadge + '</td>' +
+            '  <td>' + ekycBadge + '</td>' +
+            '  <td>' + statusBadge + '</td>' +
+            '  <td class="text-right">' + actions + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      }
+
+      function renderBlacklist(bl) {
+        var phonesEl = document.getElementById("blacklistPhonesContainer");
+        var kwEl = document.getElementById("blacklistKeywordsContainer");
+
+        phonesEl.innerHTML = !(bl.phones && bl.phones.length)
+          ? '<div class="text-muted small">Chưa có SĐT nào trong danh sách đen.</div>'
+          : bl.phones.map(function (p) {
+              return (
+                '<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2 bg-light">' +
+                '  <div><strong class="text-danger">📵 ' + p.phone + '</strong><div class="small text-muted">' + p.reason + '</div></div>' +
+                '  <button type="button" class="btn btn-sm btn-outline-danger" onclick="handleDeleteBlPhone(' + p.id + ')">Xóa</button>' +
+                '</div>'
+              );
+            }).join("");
+
+        kwEl.innerHTML = !(bl.keywords && bl.keywords.length)
+          ? '<div class="text-muted small">Chưa có từ khóa nào.</div>'
+          : bl.keywords.map(function (k) {
+              return (
+                '<div class="d-flex justify-content-between align-items-center border rounded p-2 mb-2 bg-light">' +
+                '  <div><strong class="text-primary">"' + k.keyword + '"</strong> <span class="badge badge-secondary ml-1">' + k.category + '</span></div>' +
+                '  <button type="button" class="btn btn-sm btn-outline-danger" onclick="handleDeleteBlKeyword(' + k.id + ')">Xóa</button>' +
+                '</div>'
+              );
+            }).join("");
+      }
+
+      function renderAdminRoommates(list) {
+        var container = document.getElementById("adminRoommatesContainer");
+        if (!list || !list.length) {
+          container.innerHTML = '<div class="col-12"><div class="alert alert-light border text-muted">Chưa có bài đăng tìm bạn ở ghép nào.</div></div>';
+          return;
+        }
+
+        container.innerHTML = list.map(function (p) {
+          var roomImg = window.SmartTroAPI.resolveAsset(p.roomImageUrl || "images/s-1.jpg");
+          var contractImg = p.rentalContractUrl ? window.SmartTroAPI.resolveAsset(p.rentalContractUrl) : "";
+          var statusBadge =
+            p.status === "ACTIVE"
+              ? '<span class="badge badge-success p-2">● Đang hiển thị (ACTIVE)</span>'
+              : p.status === "FOUND"
+              ? '<span class="badge badge-info p-2">✓ Đã tìm đủ bạn</span>'
+              : p.status === "FLAGGED"
+              ? '<span class="badge badge-warning text-dark p-2">🚩 Bị gắn cờ tự động</span>'
+              : '<span class="badge badge-danger p-2">✕ Đã gỡ bài</span>';
+
+          return (
+            '<div class="col-lg-6 mb-3">' +
+            '  <div class="card border-0 shadow-sm p-3 h-100">' +
+            '    <div class="d-flex justify-content-between align-items-center mb-2">' +
+            '      <strong class="text-primary">Tin ở ghép #' + p.id + ' • ' + (p.createdAt || "") + '</strong>' +
+                   statusBadge +
+            '    </div>' +
+            '    <h6 class="font-weight-bold mb-1">' + p.title + '</h6>' +
+            '    <div class="small text-muted mb-2">👤 ' + p.tenantName + ' (' + p.phone + ') • 📍 ' + p.address + ' (' + p.district + ')</div>' +
+            '    <div class="small mb-2">' +
+            '      <span class="metric-pill price-pill mr-1">Chia: ' + fmt(p.monthlyShare) + '/người</span>' +
+            '      <span class="metric-pill mr-1">Đang ở: ' + p.currentOccupants + ' • Tìm thêm: ' + p.needCount + '</span>' +
+            '      <span class="metric-pill">Giới tính: ' + p.genderPref + '</span>' +
+            '    </div>' +
+            (p.moderationNote
+              ? '<div class="small bg-light border rounded p-2 mb-2 text-dark">🛡️ ' + p.moderationNote + '</div>'
+              : '') +
+            '    <div class="row no-gutters mb-3" style="gap: 8px;">' +
+            '      <div class="col">' +
+            '        <div class="small font-weight-bold text-muted mb-1">📷 Ảnh phòng (Công khai)</div>' +
+            '        <a href="' + roomImg + '" target="_blank"><img src="' + roomImg + '" class="w-100 rounded border" style="height:120px;object-fit:cover;"></a>' +
+            '      </div>' +
+            '      <div class="col">' +
+            '        <div class="small font-weight-bold text-primary mb-1">🔒 Hợp đồng thuê phòng (Chỉ Admin thấy)</div>' +
+            (contractImg
+              ? '<a href="' + contractImg + '" target="_blank" title="Nhấn để phóng to Hợp đồng"><img src="' + contractImg + '" class="w-100 rounded border border-primary" style="height:120px;object-fit:cover;"></a>'
+              : '<div class="border rounded p-3 text-center small text-danger">Không có ảnh hợp đồng</div>') +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="d-flex mt-auto" style="gap: 8px;">' +
+            (p.status !== "ACTIVE"
+              ? '<button type="button" class="btn btn-success btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'ACTIVE\')">✓ Duyệt (ACTIVE)</button>'
+              : '') +
+            (p.status !== "REJECTED"
+              ? '<button type="button" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'REJECTED\')">✕ Gỡ bài vi phạm</button>'
+              : '') +
+            '      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="handleAdminRmDelete(' + p.id + ')">🗑️ Xóa</button>' +
+            '    </div>' +
+            '  </div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      // --- Các hàm xử lý sự kiện Admin ---
       window.handleFlagAction = function (id, newStatus) {
         window.SmartTroAPI.updateFlaggedStatus(id, newStatus).then(function () {
           loadAdminData();
-          if (window.showToast) {
-            window.showToast(
-              newStatus === "APPROVED"
-                ? "Đã duyệt tin #" + id + " sang trạng thái ACTIVE!"
-                : "Đã cập nhật trạng thái tin #" + id
-            );
-          }
+          if (window.showToast) window.showToast("Đã cập nhật trạng thái tin #" + id);
         });
       };
 
       window.handleReportAction = function (id, newStatus) {
-        window.SmartTroAPI.updateReportStatus(id, newStatus).then(function (rp) {
+        window.SmartTroAPI.updateReportStatus(id, newStatus).then(function () {
           loadAdminData();
-          if (window.showToast) {
-            if (newStatus === "RESOLVED") {
-              window.showToast("Đã xác nhận vi phạm #" + id + " và tạm đình chỉ phòng #" + (rp ? rp.roomId : "") + "!");
-            } else if (newStatus === "DISMISSED") {
-              window.showToast("Đã bác bỏ báo cáo #" + id + ".");
-            } else {
-              window.showToast("Đã hoàn tác báo cáo #" + id + " và khôi phục hiển thị phòng.");
-            }
-          }
+          if (window.showToast) window.showToast("Đã cập nhật báo cáo #" + id);
         });
       };
 
       window.handleEkycAction = function (id, newStatus) {
         window.SmartTroAPI.updateEkycStatus(id, newStatus).then(function () {
           loadAdminData();
-          if (window.showToast) {
-            window.showToast(
-              newStatus === "APPROVED"
-                ? "Đã duyệt hồ sơ eKYC #" + id + " và cấp tích xanh Chủ trọ!"
-                : "Đã cập nhật hồ sơ eKYC #" + id
-            );
-          }
+          if (window.showToast) window.showToast("Đã cập nhật hồ sơ eKYC #" + id);
         });
       };
 
-      document.getElementById("btnResetDemoFlagged").addEventListener("click", function () {
-        window.SmartTroAPI.resetAdminDemoData().then(function () {
+      window.handleToggleUserStatus = function (userId, nextStatus) {
+        window.SmartTroAPI.updateUserStatus(userId, nextStatus).then(function () {
           loadAdminData();
-          if (window.showToast) window.showToast("Đã khôi phục toàn bộ dữ liệu hậu kiểm & báo cáo mẫu!");
+          if (window.showToast) {
+            window.showToast(nextStatus === "LOCKED" ? "Đã khóa tài khoản #" + userId : "Đã mở khóa tài khoản #" + userId);
+          }
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      window.handleToggleUserVerify = function (userId, nextVerify) {
+        window.SmartTroAPI.updateUserVerify(userId, nextVerify).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã cập nhật trạng thái tích xanh eKYC cho tài khoản #" + userId);
+        });
+      };
+
+      window.handleQuickBlacklistPhone = function (phone, name) {
+        window.SmartTroAPI.addBlacklistPhone(phone, "Admin chặn từ tài khoản: " + name).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã đưa SĐT " + phone + " vào Danh sách đen!");
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      window.handleDeleteUser = function (userId, email) {
+        if (!window.confirm("Bạn chắc chắn muốn xóa tài khoản " + email + " khỏi hệ thống?")) return;
+        window.SmartTroAPI.deleteUser(userId).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã xóa tài khoản " + email);
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      window.handleDeleteBlPhone = function (id) {
+        window.SmartTroAPI.deleteBlacklistPhone(id).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã gỡ SĐT khỏi Danh sách đen.");
+        });
+      };
+
+      window.handleDeleteBlKeyword = function (id) {
+        window.SmartTroAPI.deleteBlacklistKeyword(id).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã xóa từ khóa khỏi bộ lọc.");
+        });
+      };
+
+      window.handleAdminRmStatus = function (id, nextStatus) {
+        window.SmartTroAPI.updateRoommateStatus(id, nextStatus).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã cập nhật trạng thái tin ở ghép #" + id);
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      window.handleAdminRmDelete = function (id) {
+        if (!window.confirm("Bạn chắc chắn muốn xóa vĩnh viễn tin ở ghép #" + id + "?")) return;
+        window.SmartTroAPI.deleteRoommatePost(id).then(function () {
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã xóa tin ở ghép #" + id);
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      };
+
+      document.getElementById("addBlacklistPhoneForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        window.SmartTroAPI.addBlacklistPhone(
+          document.getElementById("blPhoneInput").value,
+          document.getElementById("blPhoneReason").value
+        ).then(function () {
+          document.getElementById("blPhoneInput").value = "";
+          document.getElementById("blPhoneReason").value = "";
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã thêm SĐT vào Danh sách đen!");
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
         });
       });
+
+      document.getElementById("addBlacklistKeywordForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        window.SmartTroAPI.addBlacklistKeyword(
+          document.getElementById("blKeywordInput").value,
+          document.getElementById("blKeywordCategory").value
+        ).then(function () {
+          document.getElementById("blKeywordInput").value = "";
+          loadAdminData();
+          if (window.showToast) window.showToast("Đã thêm từ khóa vào bộ lọc tự động!");
+        }).catch(function (err) {
+          if (window.showToast) window.showToast(err.message);
+        });
+      });
+
+      document.getElementById("userRoleFilter").addEventListener("change", renderUsersTable);
+      document.getElementById("userSearchInput").addEventListener("input", renderUsersTable);
+      document.getElementById("ekycLaneFilter").addEventListener("change", renderEkycRequests);
 
       loadAdminData();
     });

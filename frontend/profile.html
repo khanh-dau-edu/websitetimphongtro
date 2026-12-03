@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Hồ Sơ Cá Nhân - Trọ Thông Minh Đà Nẵng</title>
+
+  <!-- Bootstrap 4 core CSS -->
+  <link rel="stylesheet" type="text/css" href="css/bootstrap.css" />
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <!-- Template & Custom styles -->
+  <link href="css/style.css" rel="stylesheet" />
+  <link href="css/responsive.css" rel="stylesheet" />
+  <link href="css/custom.css" rel="stylesheet" />
+</head>
+
+<body class="sub_page">
+  <div class="hero_area">
+    <header class="header_section">
+      <div class="container-fluid">
+        <nav class="navbar navbar-expand-lg custom_nav-container">
+          <a class="navbar-brand" href="index.html">
+            <img src="images/logo-vi.svg" alt="Trọ Thông Minh" class="brand-logo-svg" />
+          </a>
+          <div class="navbar-collapse">
+            <ul class="navbar-nav justify-content-between align-items-center w-100">
+              <div class="User_option"></div>
+            </ul>
+            <div class="custom_menu-btn">
+              <button type="button" onclick="openNav()" aria-label="Mở menu">
+                <span class="s-1"></span>
+                <span class="s-2"></span>
+                <span class="s-3"></span>
+              </button>
+            </div>
+            <div id="myNav" class="overlay">
+              <div class="overlay-content"></div>
+            </div>
+          </div>
+        </nav>
+      </div>
+    </header>
+  </div>
+
+  <!-- Nội dung Hồ sơ cá nhân -->
+  <section class="layout_padding2">
+    <div class="container">
+      <div class="heading_container mb-4">
+        <h2>Hồ Sơ Cá Nhân</h2>
+      </div>
+
+      <div class="row">
+        <!-- Cột trái: Thẻ thông tin tài khoản & Trạng thái xác thực -->
+        <div class="col-lg-4 mb-4">
+          <div class="card border-0 shadow-sm p-4 text-center h-100">
+            <div id="profileAvatarCircle" class="mx-auto mb-3 d-flex align-items-center justify-content-center font-weight-bold text-white"
+              style="width:84px;height:84px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#0f172a);font-size:32px;">
+              U
+            </div>
+            <h4 id="profileDisplayName" class="font-weight-bold text-primary mb-1">Đang tải...</h4>
+            <div id="profileDisplayEmail" class="small text-muted mb-2">...</div>
+            <div id="profileRoleBadge" class="mb-3"></div>
+            <div id="profileVerifyBox" class="mb-3"></div>
+
+            <div class="border-top pt-3 text-left small">
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Mã tài khoản:</span>
+                <strong id="profileUserId">#--</strong>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Số điện thoại:</span>
+                <strong id="profileDisplayPhone">--</strong>
+              </div>
+              <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted">Trạng thái:</span>
+                <span id="profileStatusBadge" class="badge badge-success">Hoạt động</span>
+              </div>
+              <div class="d-flex justify-content-between">
+                <span class="text-muted">Ngày tham gia:</span>
+                <strong id="profileCreatedAt">--</strong>
+              </div>
+            </div>
+
+            <div id="profileQuickLinks" class="mt-4 d-flex flex-column" style="gap: 8px;"></div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Form cập nhật thông tin & Đổi mật khẩu -->
+        <div class="col-lg-8">
+          <div class="card border-0 shadow-sm p-4">
+            <h5 class="font-weight-bold text-primary border-bottom pb-2 mb-3">✏️ Cập Nhật Thông Tin Tài Khoản</h5>
+            <div id="profileAlertBox" class="alert small font-weight-bold" style="display:none;"></div>
+
+            <form id="profileUpdateForm">
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label class="small font-weight-bold">Họ và tên *</label>
+                  <input type="text" id="inputProfileName" class="form-control" required>
+                </div>
+                <div class="form-group col-md-6">
+                  <label class="small font-weight-bold">Số điện thoại</label>
+                  <input type="tel" id="inputProfilePhone" class="form-control" placeholder="Nhập số điện thoại liên hệ">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="small font-weight-bold">Địa chỉ Email (Tên đăng nhập)</label>
+                <input type="email" id="inputProfileEmail" class="form-control bg-light" readonly>
+              </div>
+
+              <h6 class="font-weight-bold text-primary border-bottom pb-2 mt-4 mb-3">🔐 Đổi Mật Khẩu (Để trống nếu không đổi)</h6>
+              <div class="form-row">
+                <div class="form-group col-md-6">
+                  <label class="small font-weight-bold">Mật khẩu hiện tại</label>
+                  <input type="password" id="inputCurrentPass" class="form-control" placeholder="Nhập mật khẩu đang dùng">
+                </div>
+                <div class="form-group col-md-6">
+                  <label class="small font-weight-bold">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                  <input type="password" id="inputNewPass" class="form-control" placeholder="Nhập mật khẩu mới">
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center mt-3">
+                <button type="button" onclick="window.SmartTroAuth.logout()" class="btn btn-outline-danger font-weight-bold">
+                  Đăng xuất
+                </button>
+                <button type="submit" class="btn btn-primary font-weight-bold px-4">
+                  💾 Lưu thay đổi
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <section class="container-fluid footer_section">
+    <div class="container">
+      <p>&copy; <span id="displayYear"></span> Trọ Thông Minh Đà Nẵng</p>
+    </div>
+  </section>
+
+  <script type="text/javascript" src="js/jquery-3.4.1.min.js"></script>
+  <script type="text/javascript" src="js/bootstrap.js"></script>
+  <script type="text/javascript" src="js/api.js"></script>
+  <script type="text/javascript" src="js/auth.js"></script>
+  <script type="text/javascript" src="js/custom.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      var user = window.SmartTroAuth.getCurrentUser();
+      if (!user) {
+        window.location.replace("login.html?next=profile.html");
+        return;
+      }
+
+      var roleLabels = {
+        tenant: '<span class="badge badge-info px-3 py-2">🎓 Khách thuê / Sinh viên</span>',
+        landlord: '<span class="badge badge-warning text-dark px-3 py-2">🏠 Chủ trọ</span>',
+        admin: '<span class="badge badge-danger px-3 py-2">🛡️ Quản trị viên (Admin)</span>'
+      };
+
+      function renderProfile(u) {
+        var initial = (u.name || "U").trim().charAt(0).toUpperCase();
+        document.getElementById("profileAvatarCircle").textContent = initial;
+        document.getElementById("profileDisplayName").textContent = u.name;
+        document.getElementById("profileDisplayEmail").textContent = u.email;
+        document.getElementById("profileRoleBadge").innerHTML = roleLabels[u.role] || "";
+        document.getElementById("profileUserId").textContent = "#" + (u.id || "--");
+        document.getElementById("profileDisplayPhone").textContent = u.phone || "Chưa cập nhật";
+        document.getElementById("profileCreatedAt").textContent = u.createdAt || "--";
+
+        var verifyBox = document.getElementById("profileVerifyBox");
+        if (u.role === "landlord") {
+          if (u.verifiedEkyc) {
+            verifyBox.innerHTML =
+              '<div class="alert alert-success small font-weight-bold mb-0 py-2">✓ Chủ trọ đã xác thực eKYC (Tích xanh)</div>';
+          } else {
+            verifyBox.innerHTML =
+              '<div class="alert alert-warning small mb-0 py-2">' +
+              '  <div class="font-weight-bold text-dark mb-1">⏳ Chưa xác thực eKYC</div>' +
+              '  <a href="landlord/manage.html" class="btn btn-sm btn-primary font-weight-bold mt-1">🪪 Gửi hồ sơ xác thực ngay</a>' +
+              '</div>';
+          }
+        } else {
+          verifyBox.innerHTML = "";
+        }
+
+        var quickEl = document.getElementById("profileQuickLinks");
+        if (u.role === "landlord") {
+          quickEl.innerHTML =
+            '<a href="landlord/manage.html" class="btn btn-outline-primary btn-sm font-weight-bold">🏠 Quản lý phòng & Lịch hẹn</a>' +
+            '<a href="landlord/post-room.html" class="btn btn-warning btn-sm font-weight-bold">🚀 Đăng tin phòng trọ mới</a>';
+        } else if (u.role === "admin") {
+          quickEl.innerHTML =
+            '<a href="admin/review.html" class="btn btn-danger btn-sm font-weight-bold">🛡️ Mở Trung tâm Quản trị Admin</a>';
+        } else {
+          quickEl.innerHTML =
+            '<a href="tenant/my-bookings.html" class="btn btn-outline-primary btn-sm font-weight-bold">📅 Lịch hẹn & Đánh giá của tôi</a>' +
+            '<a href="roommates.html" class="btn btn-outline-success btn-sm font-weight-bold">🤝 Tìm bạn ở ghép</a>' +
+            '<a href="compare.html" class="btn btn-warning btn-sm font-weight-bold">⚖️ Danh sách phòng so sánh</a>';
+        }
+
+        document.getElementById("inputProfileName").value = u.name || "";
+        document.getElementById("inputProfilePhone").value = u.phone || "";
+        document.getElementById("inputProfileEmail").value = u.email || "";
+      }
+
+      // Tải dữ liệu mới nhất từ SQLite (/api/auth/me) để cập nhật trạng thái eKYC thực tế
+      window.SmartTroAPI.apiRequest("/auth/me")
+        .then(function (res) {
+          if (res && res.user) {
+            window.SmartTroAuth.saveAuthSession(res.user, window.SmartTroAuth.getToken());
+            window.SmartTroAuth.syncHeaderAndMenu();
+            renderProfile(res.user);
+          } else {
+            renderProfile(user);
+          }
+        })
+        .catch(function () {
+          renderProfile(user);
+        });
+
+      document.getElementById("profileUpdateForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var alertBox = document.getElementById("profileAlertBox");
+        alertBox.style.display = "none";
+
+        var payload = {
+          name: document.getElementById("inputProfileName").value,
+          phone: document.getElementById("inputProfilePhone").value,
+          currentPassword: document.getElementById("inputCurrentPass").value,
+          newPassword: document.getElementById("inputNewPass").value
+        };
+
+        window.SmartTroAPI.apiRequest("/auth/profile", {
+          method: "PUT",
+          body: payload
+        }).then(function (res) {
+          window.SmartTroAuth.saveAuthSession(res.user, res.token);
+          window.SmartTroAuth.syncHeaderAndMenu();
+          renderProfile(res.user);
+          document.getElementById("inputCurrentPass").value = "";
+          document.getElementById("inputNewPass").value = "";
+
+          alertBox.className = "alert alert-success small font-weight-bold";
+          alertBox.textContent = "✓ Đã cập nhật thông tin hồ sơ cá nhân thành công!";
+          alertBox.style.display = "block";
+        }).catch(function (err) {
+          alertBox.className = "alert alert-danger small font-weight-bold";
+          alertBox.textContent = "⚠️ " + (err.message || "Không thể cập nhật thông tin.");
+          alertBox.style.display = "block";
+        });
+      });
+    });
+  </script>
+</body>
+
+</html>
