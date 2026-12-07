@@ -9,12 +9,17 @@ function getYear() {
 }
 getYear();
 
-// Mở / đóng menu overlay trên mobile & desktop (từ template gốc)
+// Mở / đóng menu overlay trên mobile & desktop
 function openNav() {
   var nav = document.getElementById("myNav");
   var btn = document.querySelector(".custom_menu-btn");
-  if (nav) nav.classList.toggle("menu_width");
-  if (btn) btn.classList.toggle("menu_btn-style");
+  if (nav && nav.parentElement !== document.body) {
+    document.body.appendChild(nav);
+  }
+  var isOpen = false;
+  if (nav) isOpen = nav.classList.toggle("menu_width");
+  if (btn) btn.classList.toggle("menu_btn-style", isOpen);
+  document.body.style.overflow = isOpen ? "hidden" : "";
 }
 
 // Hiển thị thông báo ngắn (Toast) không gây gián đoạn

@@ -38,6 +38,12 @@ function getDb() {
   try {
     _db.exec("ALTER TABLE ekyc_requests ADD COLUMN cccd_back_image_url TEXT DEFAULT '';");
   } catch (_) {}
+  try {
+    _db.exec("ALTER TABLE roommate_posts ADD COLUMN lat REAL NOT NULL DEFAULT 16.0544;");
+  } catch (_) {}
+  try {
+    _db.exec("ALTER TABLE roommate_posts ADD COLUMN lng REAL NOT NULL DEFAULT 108.2022;");
+  } catch (_) {}
 
   return _db;
 }

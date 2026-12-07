@@ -156,6 +156,8 @@ CREATE TABLE IF NOT EXISTS roommate_posts (
   title TEXT NOT NULL,
   address TEXT NOT NULL,
   district TEXT NOT NULL,
+  lat REAL NOT NULL DEFAULT 16.0544,
+  lng REAL NOT NULL DEFAULT 108.2022,
   monthly_share INTEGER NOT NULL,
   current_occupants INTEGER NOT NULL DEFAULT 1,
   need_count INTEGER NOT NULL DEFAULT 1,

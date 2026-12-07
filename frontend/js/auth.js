@@ -204,7 +204,6 @@
     var items = [
       { label: "Trang chủ", href: basePath + "index.html", key: "index.html" },
       { label: "Tìm phòng", href: basePath + "search.html", key: "search.html" },
-      { label: "Ở ghép", href: basePath + "roommates.html", key: "roommates.html" },
       {
         label: "So sánh",
         href: basePath + "compare.html",
@@ -306,8 +305,13 @@
 
       var userOptionHtml = "";
       if (user) {
+        var tenantRoommateBtn =
+          user.role === "tenant"
+            ? '  <a href="' + base + 'roommates.html?action=post" class="btn-nav-auth btn-nav-register btn-nav-roommate" title="Đăng bài tìm người ở ghép">🤝 Đăng ở ghép</a>'
+            : "";
         userOptionHtml =
           '<div class="User_option">' +
+          tenantRoommateBtn +
           '  <a href="' + base + 'profile.html" class="user-role-pill" title="Xem hồ sơ cá nhân" style="text-decoration:none;">' +
           '    <span class="role-tag">' +
           (ROLE_LABELS[user.role] || "Thành viên") +
@@ -333,27 +337,60 @@
       navList.innerHTML = desktopLinksHtml + userOptionHtml;
     }
 
+    var overlayNav = document.getElementById("myNav");
+    if (overlayNav) {
+      // Di chuyển #myNav trực tiếp ra ngoài document.body để không bị backdrop-filter của header_section cắt khuất
+      if (overlayNav.parentElement !== document.body) {
+        document.body.appendChild(overlayNav);
+      }
+      if (!overlayNav.querySelector(".mobile-nav-close-btn")) {
+        var closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "mobile-nav-close-btn";
+        closeBtn.setAttribute("aria-label", "Đóng menu");
+        closeBtn.innerHTML = "&times;";
+        closeBtn.addEventListener("click", function () {
+          if (typeof window.openNav === "function") {
+            window.openNav();
+          } else {
+            overlayNav.classList.remove("menu_width");
+            document.body.style.overflow = "";
+          }
+        });
+        overlayNav.insertBefore(closeBtn, overlayNav.firstChild);
+      }
+    }
+
     var overlayContent = document.querySelector("#myNav .overlay-content");
     if (overlayContent) {
       var overlayHtml = "";
       menuItems.forEach(function (item) {
+        var isActiveMobile =
+          currentPath.indexOf(item.key) !== -1 ||
+          (item.key === "index.html" &&
+            (currentPath.endsWith("/") || currentPath.endsWith("/frontend")));
         overlayHtml +=
           '<a href="' +
           item.href +
+          '" class="' +
+          (isActiveMobile ? "mobile-active" : "") +
           '">' +
           item.label +
           (item.badge !== undefined ? " (" + item.badge + ")" : "") +
           "</a>";
       });
       if (user) {
-        overlayHtml += '<a href="' + base + 'profile.html">👤 Hồ sơ cá nhân</a>';
+        if (user.role === "tenant") {
+          overlayHtml += '<a href="' + base + 'roommates.html?action=post" style="background:linear-gradient(135deg,#f97316,#ea580c);border-color:transparent;">🤝 Đăng tìm người ở ghép</a>';
+        }
+        overlayHtml += '<a href="' + base + 'profile.html">👤 Hồ sơ cá nhân (' + user.name + ')</a>';
         overlayHtml +=
-          '<a href="javascript:void(0)" onclick="window.SmartTroAuth.logout()" style="color:#f9bc16;">Đăng xuất (' +
+          '<a href="javascript:void(0)" onclick="window.SmartTroAuth.logout()" style="color:#f9bc16 !important;border-color:rgba(249,188,22,0.35);">🚪 Đăng xuất (' +
           (ROLE_LABELS[user.role] || user.name) +
           ")</a>";
       } else {
-        overlayHtml += '<a href="' + base + 'login.html">Đăng nhập</a>';
-        overlayHtml += '<a href="' + base + 'register.html">Đăng ký</a>';
+        overlayHtml += '<a href="' + base + 'login.html" style="color:#93c5fd !important;">🔐 Đăng nhập</a>';
+        overlayHtml += '<a href="' + base + 'register.html" style="background:linear-gradient(135deg,#f97316,#ea580c);border-color:transparent;">✨ Đăng ký tài khoản</a>';
       }
       overlayContent.innerHTML = overlayHtml;
     }

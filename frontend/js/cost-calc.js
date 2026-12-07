@@ -34,7 +34,7 @@
     var electricityCost = kwh * (Number(sp.electricity) || 0);
     var isWaterMonthly = sp.waterUnit === "month";
     var waterCost = isWaterMonthly
-      ? Number(sp.water) || 0
+      ? people * (Number(sp.water) || 0)
       : waterM3 * (Number(sp.water) || 0);
     var trashCost = Math.max(0, Number(sp.trash) || 0);
     var otherServicesCost = trashCost;
@@ -59,9 +59,9 @@
       );
     } else if (isWaterMonthly && Number(sp.water) > 200000) {
       warnings.push(
-        "Giá nước trọn gói " +
+        "Giá nước " +
           Number(sp.water).toLocaleString("vi-VN") +
-          " đ/tháng cao hơn mức phổ biến"
+          " đ/tháng/người cao hơn mức phổ biến"
       );
     }
 
@@ -106,7 +106,7 @@
       '    <div class="slider-group">' +
       '      <div class="slider-label-row">' +
       (sp.waterUnit === "month"
-        ? '        <span>💧 Nước sinh hoạt (Trọn gói hàng tháng)</span>'
+        ? '        <span>💧 Nước sinh hoạt (<span id="lblWaterPeople">' + Math.min(2, room.maxOccupants || 4) + '</span> người × ' + fmt(sp.water) + '/tháng/người)</span>'
         : '        <span>💧 Nước sinh hoạt (<span id="lblWater">5</span> m³ × ' + fmt(sp.water) + ")</span>") +
       '        <strong id="valWaterCost">0 đ</strong>' +
       "      </div>" +
@@ -150,6 +150,8 @@
       document.getElementById("lblKwh").textContent = usage.kwh;
       var lblWaterEl = document.getElementById("lblWater");
       if (lblWaterEl) lblWaterEl.textContent = usage.waterM3;
+      var lblWaterPeopleEl = document.getElementById("lblWaterPeople");
+      if (lblWaterPeopleEl) lblWaterPeopleEl.textContent = usage.people;
       document.getElementById("lblPeople").textContent = usage.people;
 
       var result = calculateMonthlyCost(room, usage);

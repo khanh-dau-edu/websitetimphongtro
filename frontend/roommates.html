@@ -9,6 +9,8 @@
 
   <!-- Bootstrap 4 core CSS -->
   <link rel="stylesheet" type="text/css" href="css/bootstrap.css" />
+  <!-- Leaflet CSS cho bản đồ ghim vị trí -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <!-- Google Fonts: Be Vietnam Pro & Plus Jakarta Sans -->
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <!-- Template styles -->
@@ -185,8 +187,17 @@
 
             <div class="form-row">
               <div class="form-group col-md-8">
-                <label class="font-weight-bold">Địa chỉ phòng đang thuê <span class="text-danger">*</span></label>
-                <input type="text" id="rmAddress" class="form-control" required placeholder="Số nhà, tên đường, phường...">
+                <label class="font-weight-bold">Địa chỉ phòng đang thuê tại Đà Nẵng <span class="text-danger">*</span></label>
+                <div class="position-relative">
+                  <div class="input-group">
+                    <input type="text" id="rmAddress" class="form-control" autocomplete="off" required placeholder="Số nhà, tên đường, phường...">
+                    <div class="input-group-append">
+                      <button type="button" id="btnRmGeocode" class="btn btn-outline-primary font-weight-bold">📍 Định vị</button>
+                    </div>
+                  </div>
+                  <div id="rmAddressSuggestions" class="list-group shadow" style="position:absolute;z-index:1060;left:0;right:0;top:100%;margin-top:4px;display:none;max-height:200px;overflow-y:auto;background:#fff;"></div>
+                </div>
+                <small id="rmGeocodeStatus" class="form-text text-muted">Nhập địa chỉ rồi chọn gợi ý hoặc bấm "Định vị" để ghim vị trí phòng trên bản đồ.</small>
               </div>
               <div class="form-group col-md-4">
                 <label class="font-weight-bold">Quận / Huyện <span class="text-danger">*</span></label>
@@ -199,6 +210,19 @@
                   <option value="Cẩm Lệ">Cẩm Lệ</option>
                   <option value="Hòa Vang">Hòa Vang</option>
                 </select>
+              </div>
+            </div>
+
+            <!-- Bản đồ ghim vị trí phòng ở ghép -->
+            <div class="mb-3">
+              <div id="rmPickerMap" style="width:100%;height:220px;border-radius:10px;border:1px solid #cbd5e1;"></div>
+              <div class="form-row mt-2">
+                <div class="col-6">
+                  <input type="text" id="rmLat" class="form-control form-control-sm bg-light" value="16.0544" readonly placeholder="Vĩ độ">
+                </div>
+                <div class="col-6">
+                  <input type="text" id="rmLng" class="form-control form-control-sm bg-light" value="108.2022" readonly placeholder="Kinh độ">
+                </div>
               </div>
             </div>
 
@@ -258,8 +282,8 @@
               </div>
               <p class="small text-muted mb-2">
                 Để ngăn chặn tình trạng môi giới giả danh / bài đăng lùa gà, bạn cần chụp ảnh <strong>Hợp đồng thuê phòng</strong> chứng minh mình đang thuê phòng thật.
-                <strong class="text-dark">Ảnh hợp đồng được BẢO MẬT TUYỆT ĐỐI — không hiển thị công khai, chỉ Quản trị viên (Admin) mới có quyền xem.</strong>
-                Bài đăng hợp lệ sẽ được <strong>tự động duyệt ngay lập tức</strong>.
+                <strong class="text-dark">Ảnh hợp đồng được lưu trữ trong kho BẢO MẬT RIÊNG — không hiển thị công khai, chỉ Quản trị viên (Admin) mới có quyền xem.</strong>
+                Bài đăng sẽ chuyển sang trạng thái <strong>Chờ Admin xác minh hợp đồng</strong> trước khi hiển thị công khai kèm huy hiệu xanh.
               </p>
               <input type="file" id="rmContractFile" class="form-control-file" accept="image/*" required>
               <img id="rmContractPreview" class="rm-preview-img" alt="Xem trước hợp đồng thuê phòng">
@@ -285,7 +309,9 @@
 
   <script type="text/javascript" src="js/jquery-3.4.1.min.js"></script>
   <script type="text/javascript" src="js/bootstrap.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script type="text/javascript" src="js/api.js"></script>
+  <script type="text/javascript" src="js/map.js"></script>
   <script type="text/javascript" src="js/auth.js"></script>
   <script type="text/javascript" src="js/custom.js"></script>
   <script>
@@ -303,12 +329,19 @@
           .replace(/"/g, "&quot;");
       }
 
-      // Hiển thị tab "Bài đăng của tôi" nếu đã đăng nhập là tenant hoặc admin
-      if (currentUser && (currentUser.role === "tenant" || currentUser.role === "admin")) {
+      // Chỉ tài khoản Khách thuê (tenant) mới được đăng bài & xem tab "Bài đăng của tôi"
+      var btnOpenPost = document.getElementById("btnOpenPostRoommate");
+      if (currentUser && currentUser.role === "tenant") {
         document.getElementById("tabMyRmItem").classList.remove("d-none");
         if (currentUser.phone) {
           document.getElementById("rmPhone").value = currentUser.phone;
         }
+        var urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get("action") === "post") {
+          setTimeout(function () { $("#postRoommateModal").modal("show"); }, 200);
+        }
+      } else if (btnOpenPost) {
+        btnOpenPost.style.display = "none";
       }
 
       // Tải danh sách trường đại học vào dropdown
@@ -344,6 +377,117 @@
       bindPreview("rmRoomImgFile", "rmRoomImgPreview");
       bindPreview("rmContractFile", "rmContractPreview");
 
+      // Bản đồ ghim vị trí & gợi ý địa chỉ trong Modal đăng bài ở ghép
+      var rmPickerCtrl = null;
+      var rmAddrInput = document.getElementById("rmAddress");
+      var rmSugBox = document.getElementById("rmAddressSuggestions");
+      var rmGeoStatus = document.getElementById("rmGeocodeStatus");
+      var rmDistrictEl = document.getElementById("rmDistrict");
+      var rmLatEl = document.getElementById("rmLat");
+      var rmLngEl = document.getElementById("rmLng");
+      var rmSugTimer = null;
+
+      function ensureRmPickerMap() {
+        var lat = Number(rmLatEl.value) || 16.0544;
+        var lng = Number(rmLngEl.value) || 108.2022;
+        if (!rmPickerCtrl && window.SmartTroMap && window.SmartTroMap.initPickerMap) {
+          rmPickerCtrl = window.SmartTroMap.initPickerMap("rmPickerMap", lat, lng, function (newLat, newLng) {
+            rmLatEl.value = newLat;
+            rmLngEl.value = newLng;
+            rmGeoStatus.className = "form-text text-success font-weight-bold";
+            rmGeoStatus.textContent = "✓ Đã ghim tọa độ (" + newLat + ", " + newLng + ")";
+          });
+        } else if (rmPickerCtrl) {
+          if (rmPickerCtrl.map) rmPickerCtrl.map.invalidateSize();
+          if (rmPickerCtrl.setLocation) rmPickerCtrl.setLocation(lat, lng, 16);
+        }
+      }
+
+      $("#postRoommateModal").on("shown.bs.modal", function () {
+        ensureRmPickerMap();
+        if (rmPickerCtrl && rmPickerCtrl.map) {
+          setTimeout(function () { rmPickerCtrl.map.invalidateSize(); }, 150);
+        }
+      });
+
+      function applyRmSuggestion(item) {
+        var currentTyped = (rmAddrInput.value || "").trim();
+        var numMatch = currentTyped.match(/^(\d+[A-Za-z0-9\/\-]*)\s+/);
+        var label = item.label || "";
+        if (numMatch && label.indexOf(numMatch[1]) !== 0) {
+          rmAddrInput.value = numMatch[1] + " " + label;
+        } else {
+          rmAddrInput.value = label;
+        }
+        rmLatEl.value = item.lat;
+        rmLngEl.value = item.lng;
+        if (item.district && rmDistrictEl) {
+          rmDistrictEl.value = item.district;
+        }
+        rmSugBox.style.display = "none";
+        rmGeoStatus.className = "form-text text-success font-weight-bold";
+        rmGeoStatus.textContent = "✓ Đã định vị tại (" + item.lat + ", " + item.lng + ") — Bạn có thể kéo ghim để chỉnh chính xác hơn.";
+        if (rmPickerCtrl && rmPickerCtrl.setLocation) {
+          rmPickerCtrl.setLocation(item.lat, item.lng, 17);
+        }
+      }
+
+      function fetchRmSuggestions(query, autoPickFirst) {
+        var q = (query || "").trim();
+        if (q.length < 2) {
+          rmSugBox.style.display = "none";
+          return;
+        }
+        fetch("/api/geocode/suggest?q=" + encodeURIComponent(q))
+          .then(function (r) { return r.json(); })
+          .then(function (items) {
+            if (!Array.isArray(items) || !items.length) {
+              rmSugBox.style.display = "none";
+              if (autoPickFirst) {
+                rmGeoStatus.className = "form-text text-warning";
+                rmGeoStatus.textContent = "Không tìm thấy địa chỉ này. Hãy kéo ghim trực tiếp trên bản đồ!";
+              }
+              return;
+            }
+            if (autoPickFirst) {
+              applyRmSuggestion(items[0]);
+              return;
+            }
+            rmSugBox.innerHTML = items.map(function (it, idx) {
+              return (
+                '<button type="button" class="list-group-item list-group-item-action py-2 px-3 small" data-rm-sug="' + idx + '">' +
+                '  <div class="font-weight-bold text-dark">📍 ' + escapeHtml(it.label) + '</div>' +
+                '  <div class="text-muted" style="font-size:11px;">' + escapeHtml(it.subLabel || it.district) + '</div>' +
+                '</button>'
+              );
+            }).join("");
+            rmSugBox.style.display = "block";
+            rmSugBox.querySelectorAll("[data-rm-sug]").forEach(function (btnEl) {
+              btnEl.addEventListener("click", function () {
+                applyRmSuggestion(items[Number(btnEl.getAttribute("data-rm-sug"))]);
+              });
+            });
+          })
+          .catch(function () {
+            rmSugBox.style.display = "none";
+          });
+      }
+
+      rmAddrInput.addEventListener("input", function () {
+        clearTimeout(rmSugTimer);
+        rmSugTimer = setTimeout(function () { fetchRmSuggestions(rmAddrInput.value, false); }, 350);
+      });
+      document.getElementById("btnRmGeocode").addEventListener("click", function () {
+        rmGeoStatus.className = "form-text text-primary";
+        rmGeoStatus.textContent = "⏳ Đang định vị địa chỉ trên bản đồ...";
+        fetchRmSuggestions(rmAddrInput.value, true);
+      });
+      document.addEventListener("click", function (ev) {
+        if (!rmSugBox.contains(ev.target) && ev.target !== rmAddrInput) {
+          rmSugBox.style.display = "none";
+        }
+      });
+
       // Nút mở modal đăng bài
       document.getElementById("btnOpenPostRoommate").addEventListener("click", function () {
         var user = window.SmartTroAuth ? window.SmartTroAuth.getCurrentUser() : null;
@@ -351,11 +495,11 @@
           window.location.href = "login.html?required=tenant&next=roommates.html";
           return;
         }
-        if (user.role === "landlord") {
+        if (user.role !== "tenant") {
           if (window.showToast) {
-            window.showToast("Chức năng Tìm bạn ở ghép dành riêng cho tài khoản Người thuê phòng!");
+            window.showToast("Chỉ tài khoản Khách thuê mới được đăng bài tìm bạn ở ghép!");
           } else {
-            alert("Chức năng Tìm bạn ở ghép dành riêng cho tài khoản Người thuê phòng!");
+            alert("Chỉ tài khoản Khách thuê mới được đăng bài tìm bạn ở ghép!");
           }
           return;
         }
@@ -464,7 +608,9 @@
           container.innerHTML = myPostsCache.map(function (p) {
             var badge =
               p.status === "ACTIVE"
-                ? '<span class="badge badge-success p-2">● Đang hiển thị (Tự động duyệt)</span>'
+                ? '<span class="badge badge-success p-2">✓ Đã xác minh & Đang hiển thị</span>'
+                : p.status === "PENDING_CONTRACT_REVIEW"
+                ? '<span class="badge badge-warning text-dark p-2">⏳ Chờ Admin xác minh hợp đồng</span>'
                 : p.status === "FOUND"
                 ? '<span class="badge badge-info p-2">✓ Đã tìm đủ bạn</span>'
                 : p.status === "FLAGGED"
@@ -535,9 +681,9 @@
         btn.disabled = true;
         btn.textContent = "Đang tải ảnh bảo mật & xác minh...";
 
-        var uploadContractPromise = window.SmartTroAPI.uploadRoomImage(contractFile);
+        var uploadContractPromise = window.SmartTroAPI.uploadRoomImage(contractFile, "private");
         var uploadRoomPromise = roomImgFile
-          ? window.SmartTroAPI.uploadRoomImage(roomImgFile)
+          ? window.SmartTroAPI.uploadRoomImage(roomImgFile, "public")
           : Promise.resolve({ url: "images/s-1.jpg" });
 
         Promise.all([uploadContractPromise, uploadRoomPromise])
@@ -550,6 +696,8 @@
               title: document.getElementById("rmTitle").value.trim(),
               address: document.getElementById("rmAddress").value.trim(),
               district: document.getElementById("rmDistrict").value,
+              lat: Number(document.getElementById("rmLat").value) || 16.0544,
+              lng: Number(document.getElementById("rmLng").value) || 108.2022,
               monthlyShare: Number(document.getElementById("rmMonthlyShare").value),
               currentOccupants: Number(document.getElementById("rmCurrentOccupants").value) || 1,
               needCount: Number(document.getElementById("rmNeedCount").value) || 1,
@@ -574,7 +722,9 @@
             var msg =
               res && res.status === "FLAGGED"
                 ? "🚩 Bài đăng đang tạm giữ để Admin kiểm tra nội dung (" + (res.moderationNote || "") + ")"
-                : "✓ Tự động duyệt thành công! Bài tìm bạn ở ghép của bạn đã hiển thị công khai.";
+                : res && res.status === "PENDING_CONTRACT_REVIEW"
+                ? "⏳ Đã gửi bài thành công! Hợp đồng thuê của bạn đã được lưu bảo mật và đang chờ Admin xác minh trước khi hiển thị công khai."
+                : "✓ Đăng bài tìm bạn ở ghép thành công!";
             if (window.showToast) window.showToast(msg);
           })
           .catch(function (err) {

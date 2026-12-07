@@ -68,8 +68,8 @@
             <div class="detail-box">
               <div class="hero-eyebrow">✨ Nền tảng PropTech Sinh viên Đà Nẵng</div>
               <h1>
-                <span>Tìm Trọ Chuẩn</span> <br>
-                Quanh Cổng Trường
+                <span>Tìm phòng trọ</span> <br>
+                Đà Nẵng
               </h1>
               <div class="hero-trust-pills">
                 <span class="hero-trust-pill">🛡️ Chủ trọ xác thực eKYC</span>
@@ -155,7 +155,7 @@
       </div>
 
       <div class="btn-box">
-        <a href="roommates.html">Xem tất cả bài ở ghép</a>
+        <a href="search.html?roommates=1">Xem tất cả bài ở ghép</a>
       </div>
     </div>
   </section>
@@ -282,11 +282,13 @@
       var uniSelect = document.getElementById("homeUniSelect");
       var featuredContainer = document.getElementById("featuredRoomsContainer");
 
-      // Nạp danh sách trường ĐH vào ô chọn
+      // Nạp danh sách trường ĐH vào ô chọn (có thêm mục Tất cả)
       window.SmartTroAPI.getUniversities().then(function (unis) {
-        uniSelect.innerHTML = unis.map(function (u) {
-          return '<option value="' + u.id + '">' + u.name + '</option>';
-        }).join("");
+        uniSelect.innerHTML =
+          '<option value="ALL">Tất cả</option>' +
+          unis.map(function (u) {
+            return '<option value="' + u.id + '">' + u.name + '</option>';
+          }).join("");
       });
 
       // Nạp 6 phòng nổi bật do Chủ trọ đăng
@@ -315,7 +317,7 @@
             '<div class="col-12"><div class="card border-0 shadow-sm p-4 text-center">' +
             '  <h5 class="font-weight-bold text-primary mb-2">Chưa có bài tìm bạn ở ghép nào</h5>' +
             '  <p class="text-muted small mb-3">Bạn đang thuê phòng và muốn tìm người ở ghép để tiết kiệm chi phí?</p>' +
-            '  <div><a href="roommates.html" class="btn btn-primary font-weight-bold">🤝 Đăng bài tìm bạn ở ghép ngay</a></div>' +
+            '  <div><a href="roommates.html?action=post" class="btn btn-primary font-weight-bold">🤝 Đăng bài tìm bạn ở ghép ngay</a></div>' +
             '</div></div>';
           return;
         }

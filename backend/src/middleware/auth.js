@@ -23,8 +23,13 @@ function signToken(user) {
 
 function optionalAuth(req, _res, next) {
   const authHeader = req.headers.authorization || "";
+  let token = "";
   if (authHeader.startsWith("Bearer ")) {
-    const token = authHeader.slice(7).trim();
+    token = authHeader.slice(7).trim();
+  } else if (req.query && typeof req.query.token === "string" && req.query.token.trim()) {
+    token = req.query.token.trim();
+  }
+  if (token) {
     try {
       req.user = jwt.verify(token, JWT_SECRET);
     } catch (_) {

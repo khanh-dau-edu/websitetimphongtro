@@ -194,13 +194,13 @@
                 <h5 class="font-weight-bold text-danger border-bottom pb-2 mb-3">📵 Danh Sách Đen SĐT Lừa Đảo</h5>
                 <form id="addBlacklistPhoneForm" class="mb-3">
                   <div class="form-row">
-                    <div class="col-5">
+                    <div class="col-12 col-sm-5 mb-2 mb-sm-0">
                       <input type="tel" id="blPhoneInput" class="form-control form-control-sm" placeholder="SĐT (VD: 0988123456)" required>
                     </div>
-                    <div class="col-5">
+                    <div class="col-12 col-sm-5 mb-2 mb-sm-0">
                       <input type="text" id="blPhoneReason" class="form-control form-control-sm" placeholder="Lý do chặn..." required>
                     </div>
-                    <div class="col-2">
+                    <div class="col-12 col-sm-2">
                       <button type="submit" class="btn btn-danger btn-sm btn-block font-weight-bold">+ Thêm</button>
                     </div>
                   </div>
@@ -215,17 +215,17 @@
                 <h5 class="font-weight-bold text-primary border-bottom pb-2 mb-3">🚫 Từ Khóa Spam / Lừa Đảo Cọc</h5>
                 <form id="addBlacklistKeywordForm" class="mb-3">
                   <div class="form-row">
-                    <div class="col-6">
+                    <div class="col-12 col-sm-6 mb-2 mb-sm-0">
                       <input type="text" id="blKeywordInput" class="form-control form-control-sm" placeholder="Từ khóa (VD: chuyển cọc trước)" required>
                     </div>
-                    <div class="col-4">
+                    <div class="col-12 col-sm-4 mb-2 mb-sm-0">
                       <select id="blKeywordCategory" class="form-control form-control-sm">
                         <option value="Lừa đảo cọc">Lừa đảo cọc</option>
                         <option value="Spam quảng cáo">Spam quảng cáo</option>
                         <option value="Từ khóa nhạy cảm">Từ khóa nhạy cảm</option>
                       </select>
                     </div>
-                    <div class="col-2">
+                    <div class="col-12 col-sm-2">
                       <button type="submit" class="btn btn-primary btn-sm btn-block font-weight-bold">+ Thêm</button>
                     </div>
                   </div>
@@ -294,9 +294,13 @@
           var pendingReports = reports.filter(function (r) { return r.status === "PENDING"; }).length;
           var pendingEkyc = ekycCache.filter(function (e) { return e.status === "PENDING"; }).length;
 
+          var pendingRoommates = adminRoommates.filter(function (rm) {
+            return rm.status === "PENDING_CONTRACT_REVIEW" || rm.status === "FLAGGED";
+          }).length;
+
           document.getElementById("statFlaggedCount").textContent = pendingFlags;
           document.getElementById("badgeTabReports").textContent = pendingReports;
-          document.getElementById("badgeTabRoommates").textContent = adminRoommates.length;
+          document.getElementById("badgeTabRoommates").textContent = pendingRoommates;
           document.getElementById("statEkycCount").textContent = pendingEkyc;
           document.getElementById("statUsersCount").textContent = usersCache.length;
           document.getElementById("statBlacklistCount").textContent =
@@ -350,7 +354,7 @@
             '      <div class="mb-2">' +
             '        <span class="metric-pill price-pill mr-1">Giá thuê: ' + fmt(item.price) + ' (' + item.area + 'm²)</span>' +
             '        <span class="metric-pill mr-1">⚡ Điện: ' + fmt(sp.electricity) + '/kWh</span>' +
-            '        <span class="metric-pill mr-1">💧 Nước: ' + fmt(sp.water) + (sp.waterUnit === "month" ? '/tháng' : '/m³') + '</span>' +
+            '        <span class="metric-pill mr-1">💧 Nước: ' + fmt(sp.water) + (sp.waterUnit === "month" ? '/tháng/người' : '/m³') + '</span>' +
             '        <span class="metric-pill">🧹 Dịch vụ: ' + (Number(sp.trash) === 0 ? 'Miễn phí' : fmt(sp.trash) + '/tháng') + '</span>' +
             '      </div>' +
             '      <div class="mb-2">' + reasonsHtml + '</div>' +
@@ -468,7 +472,7 @@
             '      </div>' +
             '      <div class="col">' +
             '        <div class="small font-weight-bold text-muted mb-1">📄 Giấy tờ chủ trọ</div>' +
-            (String(docImg).toLowerCase().endsWith(".pdf")
+            (String(docImg).split("?")[0].toLowerCase().endsWith(".pdf")
               ? '<a href="' + docImg + '" target="_blank" class="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center" style="height:88px;">📄 Mở file PDF</a>'
               : '<a href="' + docImg + '" target="_blank"><img src="' + docImg + '" class="w-100 rounded border" style="height:88px;object-fit:cover;"></a>') +
             '      </div>' +
@@ -611,12 +615,14 @@
           var contractImg = p.rentalContractUrl ? window.SmartTroAPI.resolveAsset(p.rentalContractUrl) : "";
           var statusBadge =
             p.status === "ACTIVE"
-              ? '<span class="badge badge-success p-2">● Đang hiển thị (ACTIVE)</span>'
+              ? '<span class="badge badge-success p-2">✓ Đã xác minh & Hiển thị (ACTIVE)</span>'
+              : p.status === "PENDING_CONTRACT_REVIEW"
+              ? '<span class="badge badge-warning text-dark p-2">⏳ Chờ duyệt Hợp đồng thuê</span>'
               : p.status === "FOUND"
               ? '<span class="badge badge-info p-2">✓ Đã tìm đủ bạn</span>'
               : p.status === "FLAGGED"
-              ? '<span class="badge badge-warning text-dark p-2">🚩 Bị gắn cờ tự động</span>'
-              : '<span class="badge badge-danger p-2">✕ Đã gỡ bài</span>';
+              ? '<span class="badge badge-danger p-2">🚩 Bị gắn cờ tự động</span>'
+              : '<span class="badge badge-secondary p-2">✕ Đã từ chối & gỡ bài</span>';
 
           return (
             '<div class="col-lg-6 mb-3">' +
@@ -649,10 +655,10 @@
             '    </div>' +
             '    <div class="d-flex mt-auto" style="gap: 8px;">' +
             (p.status !== "ACTIVE"
-              ? '<button type="button" class="btn btn-success btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'ACTIVE\')">✓ Duyệt (ACTIVE)</button>'
+              ? '<button type="button" class="btn btn-success btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'ACTIVE\')">✓ Xác minh Hợp đồng & Duyệt (ACTIVE)</button>'
               : '') +
             (p.status !== "REJECTED"
-              ? '<button type="button" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'REJECTED\')">✕ Gỡ bài vi phạm</button>'
+              ? '<button type="button" class="btn btn-outline-danger btn-sm font-weight-bold flex-fill" onclick="handleAdminRmStatus(' + p.id + ', \'REJECTED\')">✕ Từ chối & Gỡ bài</button>'
               : '') +
             '      <button type="button" class="btn btn-outline-secondary btn-sm" onclick="handleAdminRmDelete(' + p.id + ')">🗑️ Xóa</button>' +
             '    </div>' +

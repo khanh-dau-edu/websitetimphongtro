@@ -236,7 +236,7 @@
             '        <li><span>🏠 Giá thuê gốc:</span> <strong>' + fmt(c.baseRent) + '</strong></li>' +
             '        <li><span>⚡ Tiền điện (' + usage.kwh + ' kWh):</span> <strong>' + fmt(c.electricityCost) +
                        (sp.electricity > 4000 ? ' ⚠️' : '') + '</strong></li>' +
-            '        <li><span>💧 Tiền nước (' + (sp.waterUnit === "month" ? "trọn gói/tháng" : usage.waterM3 + " m³") + '):</span> <strong>' + fmt(c.waterCost) +
+            '        <li><span>💧 Tiền nước (' + (sp.waterUnit === "month" ? usage.people + " người × " + fmt(sp.water) + "/tháng/người" : usage.waterM3 + " m³") + '):</span> <strong>' + fmt(c.waterCost) +
                        (((sp.waterUnit !== "month" && sp.water > 20000) || (sp.waterUnit === "month" && sp.water > 200000)) ? ' ⚠️' : '') + '</strong></li>' +
             '        <li><span>🧹 Tiền dịch vụ:</span> <strong>' + (Number(sp.trash) === 0 ? "Miễn phí" : fmt(sp.trash)) + '</strong></li>' +
             '        <li><span>👥 Số người tối đa:</span> <strong>' + (r.maxOccupants || 2) + ' người</strong></li>' +

@@ -37,15 +37,21 @@ function calculateHaversine(lat1, lng1, lat2, lng2) {
  */
 function resolveMediaDiskPath(relUrl) {
   if (!relUrl || typeof relUrl !== "string") return null;
-  if (relUrl.startsWith("/uploads/")) {
-    const p = path.join(BACKEND_DIR, relUrl.replace(/^\/+/, ""));
+  const cleanUrl = relUrl.split("?")[0];
+  if (cleanUrl.startsWith("/api/admin/private-files/")) {
+    const safeName = path.basename(cleanUrl);
+    const p = path.join(BACKEND_DIR, "storage", "private", safeName);
     return fs.existsSync(p) ? p : null;
   }
-  if (relUrl.startsWith("images/") || relUrl.startsWith("/images/")) {
-    const p = path.join(FRONTEND_DIR, relUrl.replace(/^\/+/, ""));
+  if (cleanUrl.startsWith("/uploads/")) {
+    const p = path.join(BACKEND_DIR, cleanUrl.replace(/^\/+/, ""));
     return fs.existsSync(p) ? p : null;
   }
-  return fs.existsSync(relUrl) ? relUrl : null;
+  if (cleanUrl.startsWith("images/") || cleanUrl.startsWith("/images/")) {
+    const p = path.join(FRONTEND_DIR, cleanUrl.replace(/^\/+/, ""));
+    return fs.existsSync(p) ? p : null;
+  }
+  return fs.existsSync(cleanUrl) ? cleanUrl : null;
 }
 
 /**

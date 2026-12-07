@@ -22,19 +22,32 @@ const {
 
 const router = express.Router();
 
-// Cấu hình thư mục lưu trữ ảnh upload thực tế
-const UPLOAD_DIR = path.join(__dirname, "..", "..", "uploads");
-if (!fs.existsSync(UPLOAD_DIR)) {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+// Cấu hình kho lưu trữ tách biệt: Public (ảnh phòng) & Private (CCCD, giấy tờ eKYC, Hợp đồng thuê)
+const PUBLIC_UPLOAD_DIR = path.join(__dirname, "..", "..", "uploads", "public");
+const PRIVATE_STORAGE_DIR = path.join(__dirname, "..", "..", "storage", "private");
+if (!fs.existsSync(PUBLIC_UPLOAD_DIR)) {
+  fs.mkdirSync(PUBLIC_UPLOAD_DIR, { recursive: true });
+}
+if (!fs.existsSync(PRIVATE_STORAGE_DIR)) {
+  fs.mkdirSync(PRIVATE_STORAGE_DIR, { recursive: true });
+}
+
+function getUploadScope(req) {
+  const raw = (req.query && req.query.scope) || (req.body && req.body.scope) || "public";
+  return String(raw).toLowerCase() === "private" ? "private" : "public";
 }
 
 const storage = multer.diskStorage({
-  destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
-  filename: (_req, file, cb) => {
+  destination: (req, _file, cb) => {
+    const dest = getUploadScope(req) === "private" ? PRIVATE_STORAGE_DIR : PUBLIC_UPLOAD_DIR;
+    cb(null, dest);
+  },
+  filename: (req, file, cb) => {
     const ext = path.extname(file.originalname || ".jpg").toLowerCase() || ".jpg";
     const allowedExts = [".jpg", ".jpeg", ".png", ".webp", ".gif", ".pdf", ".mp4", ".mov", ".webm"];
     const safeExt = allowedExts.includes(ext) ? ext : ".jpg";
-    cb(null, `media-${Date.now()}-${Math.floor(100 + Math.random() * 900)}${safeExt}`);
+    const prefix = getUploadScope(req) === "private" ? "private" : "media";
+    cb(null, `${prefix}-${Date.now()}-${Math.floor(100 + Math.random() * 900)}${safeExt}`);
   }
 });
 
@@ -317,17 +330,22 @@ router.get("/health", (_req, res) => {
   });
 });
 
-router.post("/upload", optionalAuth, upload.single("image"), (req, res) => {
+router.post("/upload", requireAuth, upload.single("image"), (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: "Không tìm thấy tệp ảnh/video tải lên." });
   }
-  const relUrl = `/uploads/${req.file.filename}`;
+  const scope = getUploadScope(req);
+  const relUrl =
+    scope === "private"
+      ? `/api/admin/private-files/${req.file.filename}`
+      : `/uploads/public/${req.file.filename}`;
   const meta = inspectMediaMetadata(relUrl);
   const existingRooms = db.queryAll("SELECT id, code, title, image_phash FROM rooms WHERE image_phash != ''");
   const pHashMatch = compareWithExistingHashes(meta.phash, existingRooms);
 
   return res.status(201).json({
     url: relUrl,
+    scope,
     fileName: req.file.originalname,
     size: req.file.size,
     isVideo: meta.isVideo,
@@ -632,15 +650,22 @@ router.get("/rooms", (req, res) => {
   const universities = loadUniversities();
   const includeAll = req.query.includeAllStatuses === "true";
   const uniId = req.query.uniId || null;
+  const isAllUnis = !uniId || uniId === "ALL";
 
   const rows = includeAll
     ? db.queryAll("SELECT * FROM rooms WHERE status != 'FLAGGED' AND status != 'REJECTED' ORDER BY id DESC")
     : db.queryAll("SELECT * FROM rooms WHERE status = 'ACTIVE' ORDER BY (CASE WHEN id > 14 THEN 1 ELSE 0 END) DESC, id ASC");
 
-  const mapped = rows.map((r) => mapRoomRowToDto(r, universities, uniId));
+  const mapped = rows.map((r) => mapRoomRowToDto(r, universities, isAllUnis ? null : uniId));
   const filtered = filterRoomDtos(mapped, req.query);
 
   if (req.query.mode === "radius") {
+    if (isAllUnis) {
+      return res.json({
+        university: null,
+        rooms: filtered
+      });
+    }
     const selectedUni = universities.find((u) => u.id === uniId) || universities[0];
     const maxRadius = Number(req.query.radius) || 0;
     const byRadius = filtered
@@ -1024,7 +1049,7 @@ router.get("/bookings/:id", (req, res) => {
   return res.json(mapBookingRow(row));
 });
 
-router.post("/bookings", optionalAuth, (req, res) => {
+router.post("/bookings", requireAuth, (req, res) => {
   const b = req.body || {};
   const id = `BK-${Math.floor(1000 + Math.random() * 9000)}`;
   const createdAt = new Date().toISOString().slice(0, 10);
@@ -1353,9 +1378,11 @@ router.post("/ekyc", optionalAuth, (req, res) => {
     (b.propertyDoc && String(b.propertyDoc).trim().length > 5 && !String(b.propertyDoc).includes("Bổ sung")) ||
     b.ownershipDocUrl
   );
-  const hasUploadedCccdFront = Boolean(b.cccdImageUrl && b.cccdImageUrl.startsWith("/uploads/"));
-  const hasUploadedCccdBack = Boolean(b.cccdBackImageUrl && b.cccdBackImageUrl.startsWith("/uploads/"));
-  const hasUploadedDoc = Boolean(b.ownershipDocUrl && b.ownershipDocUrl.startsWith("/uploads/"));
+  const isValidDocUrl = (u) =>
+    Boolean(u && (String(u).startsWith("/api/admin/private-files/") || String(u).startsWith("/uploads/")));
+  const hasUploadedCccdFront = isValidDocUrl(b.cccdImageUrl);
+  const hasUploadedCccdBack = isValidDocUrl(b.cccdBackImageUrl);
+  const hasUploadedDoc = isValidDocUrl(b.ownershipDocUrl);
 
   // Kiểm tra SĐT trong Blacklist
   const phoneBlacklisted = db.queryOne(
@@ -1642,6 +1669,8 @@ function mapRoommateRow(row, includePrivateContract = false) {
     title: row.title,
     address: row.address,
     district: row.district,
+    lat: Number(row.lat) || 16.0544,
+    lng: Number(row.lng) || 108.2022,
     monthlyShare: row.monthly_share,
     currentOccupants: row.current_occupants,
     needCount: row.need_count,
@@ -1684,6 +1713,19 @@ router.get("/roommates/mine", requireAuth, (req, res) => {
   return res.json(rows.map((r) => mapRoommateRow(r, false)));
 });
 
+// Admin tải/xem tệp riêng tư (ảnh CCCD 2 mặt, giấy tờ sở hữu eKYC, ảnh Hợp đồng thuê phòng)
+router.get("/admin/private-files/:filename", requireAuth, requireRole(["admin"]), (req, res) => {
+  const safeName = path.basename(req.params.filename || "");
+  if (!safeName || safeName === "." || safeName === "..") {
+    return res.status(400).json({ error: "Tên tệp không hợp lệ." });
+  }
+  const fullPath = path.join(PRIVATE_STORAGE_DIR, safeName);
+  if (!fs.existsSync(fullPath)) {
+    return res.status(404).json({ error: "Không tìm thấy tệp bảo mật." });
+  }
+  return res.sendFile(fullPath);
+});
+
 // Admin xem toàn bộ bài ở ghép KÈM ẢNH HỢP ĐỒNG BẢO MẬT
 router.get("/admin/roommates", requireAuth, requireRole(["admin"]), (_req, res) => {
   const rows = db.queryAll("SELECT * FROM roommate_posts ORDER BY id DESC");
@@ -1692,9 +1734,9 @@ router.get("/admin/roommates", requireAuth, requireRole(["admin"]), (_req, res) 
 
 // Người thuê đăng bài tìm bạn ở ghép (Bắt buộc ảnh Hợp đồng thuê phòng -> Tự động duyệt)
 router.post("/roommates", requireAuth, (req, res) => {
-  if (req.user.role === "landlord") {
+  if (req.user.role !== "tenant") {
     return res.status(403).json({
-      error: "Chức năng Tìm bạn ở ghép chỉ dành cho tài khoản Người thuê phòng."
+      error: "Chỉ tài khoản Khách thuê mới được đăng tin tìm bạn ở ghép."
     });
   }
   const b = req.body || {};
@@ -1715,9 +1757,9 @@ router.post("/roommates", requireAuth, (req, res) => {
     [cleanPhone]
   );
 
-  let status = "ACTIVE";
-  let contractVerified = 1;
-  let moderationNote = "✓ Tự động duyệt: Đã đính kèm Hợp đồng thuê phòng hợp lệ (bảo mật chỉ Admin xem)";
+  let status = "PENDING_CONTRACT_REVIEW";
+  let contractVerified = 0;
+  let moderationNote = "⏳ Đã nhận ảnh Hợp đồng thuê bảo mật — đang chờ Quản trị viên kiểm tra và phê duyệt trước khi hiển thị công khai";
 
   if (hitKeyword || phoneBlacklisted) {
     status = "FLAGGED";
@@ -1731,10 +1773,10 @@ router.post("/roommates", requireAuth, (req, res) => {
   const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
   const info = db.execute(
     `INSERT INTO roommate_posts (
-      tenant_id, tenant_name, phone, title, address, district,
+      tenant_id, tenant_name, phone, title, address, district, lat, lng,
       monthly_share, current_occupants, need_count, gender_pref, university_name,
       description, room_image_url, rental_contract_url, contract_verified, status, moderation_note, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       req.user.id,
       b.tenantName || (userRow ? userRow.name : "Người thuê phòng"),
@@ -1742,6 +1784,8 @@ router.post("/roommates", requireAuth, (req, res) => {
       String(b.title || "Tìm bạn ở ghép").trim(),
       String(b.address || "Đà Nẵng").trim(),
       b.district || "Hải Châu",
+      Number(b.lat) || 16.0544,
+      Number(b.lng) || 108.2022,
       Math.max(0, Number(b.monthlyShare) || 1000000),
       Math.max(1, Number(b.currentOccupants) || 1),
       Math.max(1, Number(b.needCount) || 1),
@@ -1770,20 +1814,27 @@ router.patch("/roommates/:id/status", requireAuth, (req, res) => {
     return res.status(403).json({ error: "Bạn không có quyền chỉnh sửa bài đăng này." });
   }
   const nextStatus = (req.body && req.body.status) || "ACTIVE";
-  if (!["ACTIVE", "FOUND", "FLAGGED", "REJECTED"].includes(nextStatus)) {
+  if (!["PENDING_CONTRACT_REVIEW", "ACTIVE", "FOUND", "FLAGGED", "REJECTED"].includes(nextStatus)) {
     return res.status(400).json({ error: "Trạng thái bài ở ghép không hợp lệ." });
   }
   if (!isAdmin) {
     if (!["ACTIVE", "FOUND"].includes(existing.status) || !["ACTIVE", "FOUND"].includes(nextStatus)) {
       return res.status(403).json({
-        error: "Bài đăng đang chờ hậu kiểm hoặc đã bị gỡ, chỉ Quản trị viên mới có quyền khôi phục."
+        error: "Bài đăng đang chờ Admin xác minh hợp đồng hoặc đã bị gỡ, chỉ Quản trị viên mới có quyền phê duyệt hiển thị."
       });
     }
   }
-  const nextVerified = isAdmin && nextStatus === "ACTIVE" ? 1 : existing.contract_verified;
-  db.execute("UPDATE roommate_posts SET status = ?, contract_verified = ? WHERE id = ?", [
+  const nextVerified = isAdmin && nextStatus === "ACTIVE" ? 1 : nextStatus === "REJECTED" ? 0 : existing.contract_verified;
+  const nextNote =
+    isAdmin && nextStatus === "ACTIVE"
+      ? "✓ Admin đã xác minh Hợp đồng thuê phòng hợp lệ"
+      : isAdmin && nextStatus === "REJECTED"
+      ? "✕ Admin đã từ chối & gỡ bài do hợp đồng/nội dung chưa đạt yêu cầu"
+      : existing.moderation_note;
+  db.execute("UPDATE roommate_posts SET status = ?, contract_verified = ?, moderation_note = ? WHERE id = ?", [
     nextStatus,
     nextVerified,
+    nextNote,
     id
   ]);
   return res.json(mapRoommateRow(db.queryOne("SELECT * FROM roommate_posts WHERE id = ?", [id]), isAdmin));

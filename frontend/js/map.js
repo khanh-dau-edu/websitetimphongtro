@@ -153,30 +153,53 @@
         room.verified ? "verified-marker" : ""
       );
 
-      var popupHtml =
-        '<div style="min-width:205px;font-family:\'Be Vietnam Pro\',sans-serif;padding:2px;">' +
-        '  <img src="' +
-        window.SmartTroAPI.resolveAsset(room.image) +
-        '" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:8px;">' +
-        '  <div style="font-weight:700;color:#0f172a;font-size:13.5px;margin-bottom:4px;">' +
-        room.title +
-        "</div>" +
-        '  <div style="font-size:12.5px;color:#ea580c;font-weight:800;">' +
-        window.SmartTroAPI.formatCurrency(room.price) +
-        "/tháng • " +
-        room.area +
-        "m²</div>" +
-        '  <div style="font-size:12px;color:#475569;margin:5px 0;">📍 Cách ' +
-        (room.refUniName || "trường") +
-        ": <strong>" +
-        room.distanceKm +
-        " km</strong></div>" +
-        '  <a href="' +
-        basePath +
-        "room-detail.html?id=" +
-        room.id +
-        '" style="display:block;text-align:center;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;margin-top:8px;">Xem chi tiết →</a>' +
-        "</div>";
+      var popupHtml = room.isRoommate
+        ? '<div style="min-width:210px;font-family:\'Be Vietnam Pro\',sans-serif;padding:2px;">' +
+          '  <img src="' +
+          window.SmartTroAPI.resolveAsset(room.image) +
+          '" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:8px;">' +
+          '  <div style="font-weight:700;color:#0f172a;font-size:13.5px;margin-bottom:4px;">' +
+          room.title +
+          "</div>" +
+          '  <div style="font-size:12.5px;color:#ea580c;font-weight:800;">' +
+          window.SmartTroAPI.formatCurrency(room.price) +
+          "/người/tháng • Cần " +
+          (room.needCount || 1) +
+          " bạn</div>" +
+          '  <div style="font-size:12px;color:#475569;margin:5px 0;">📍 ' +
+          (room.address || room.refUniName || "Đà Nẵng") +
+          "</div>" +
+          (room.phone
+            ? '  <a href="tel:' +
+              room.phone +
+              '" style="display:block;text-align:center;background:linear-gradient(135deg,#059669,#10b981);color:#fff;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;margin-top:8px;">📞 Gọi ' +
+              room.phone +
+              "</a>"
+            : "") +
+          "</div>"
+        : '<div style="min-width:205px;font-family:\'Be Vietnam Pro\',sans-serif;padding:2px;">' +
+          '  <img src="' +
+          window.SmartTroAPI.resolveAsset(room.image) +
+          '" style="width:100%;height:105px;object-fit:cover;border-radius:10px;margin-bottom:8px;">' +
+          '  <div style="font-weight:700;color:#0f172a;font-size:13.5px;margin-bottom:4px;">' +
+          room.title +
+          "</div>" +
+          '  <div style="font-size:12.5px;color:#ea580c;font-weight:800;">' +
+          window.SmartTroAPI.formatCurrency(room.price) +
+          "/tháng • " +
+          room.area +
+          "m²</div>" +
+          '  <div style="font-size:12px;color:#475569;margin:5px 0;">📍 Cách ' +
+          (room.refUniName || "trường") +
+          ": <strong>" +
+          room.distanceKm +
+          " km</strong></div>" +
+          '  <a href="' +
+          basePath +
+          "room-detail.html?id=" +
+          room.id +
+          '" style="display:block;text-align:center;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;padding:6px 10px;border-radius:8px;font-size:12.5px;font-weight:700;margin-top:8px;">Xem chi tiết →</a>' +
+          "</div>";
 
       var m = L.marker([room.lat, room.lng], { icon: markerIcon }).bindPopup(
         popupHtml
@@ -190,6 +213,11 @@
       _searchMap.fitBounds(_radiusCircle.getBounds(), { padding: [20, 20] });
     } else if (university) {
       _searchMap.setView([university.lat, university.lng], 13);
+    } else if (rooms && rooms.length > 0) {
+      var bounds = L.latLngBounds(rooms.map(function (r) { return [r.lat, r.lng]; }));
+      _searchMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
+    } else {
+      _searchMap.setView([16.0544, 108.2022], 12);
     }
   }
 

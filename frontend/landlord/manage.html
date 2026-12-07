@@ -296,7 +296,7 @@
                   <div class="input-group-append">
                     <select id="editRoomWaterUnit" class="form-control" style="border-top-left-radius:0;border-bottom-left-radius:0;">
                       <option value="m3">đ / m³</option>
-                      <option value="month">đ / tháng</option>
+                      <option value="month">đ / tháng / người</option>
                     </select>
                   </div>
                 </div>
@@ -323,6 +323,9 @@
                 <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Khóa vân tay"><span>🔐 Khóa vân tay</span></label>
                 <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Gác lửng"><span>🪜 Gác lửng</span></label>
                 <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Giờ giấc tự do"><span>🕒 Giờ giấc tự do</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Không chung chủ"><span>🔑 Không chung chủ</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Bếp"><span>🍳 Bếp</span></label>
+                <label class="amenity-check-pill"><input type="checkbox" name="editAm" value="Giường"><span>🛏️ Giường</span></label>
               </div>
             </div>
           </div>
@@ -424,7 +427,7 @@
               '      <div>' +
               '        <span class="metric-pill price-pill mr-1">💰 ' + fmt(r.price) + '/tháng</span>' +
               '        <span class="metric-pill mr-1">⚡ Điện: ' + fmt(sp.electricity) + '/kWh</span>' +
-              '        <span class="metric-pill mr-1">💧 Nước: ' + fmt(sp.water) + (sp.waterUnit === "month" ? '/tháng' : '/m³') + '</span>' +
+              '        <span class="metric-pill mr-1">💧 Nước: ' + fmt(sp.water) + (sp.waterUnit === "month" ? '/tháng/người' : '/m³') + '</span>' +
               '        <span class="metric-pill">🧹 Dịch vụ: ' + (Number(sp.trash) === 0 ? 'Miễn phí' : fmt(sp.trash) + '/tháng') + '</span>' +
               '      </div>' +
               '    </div>' +
@@ -790,9 +793,9 @@
         var cccdBackFile = document.getElementById("ekycCccdBackFile").files[0];
         var docFile = document.getElementById("ekycDocFile").files[0];
 
-        var pFront = cccdFrontFile ? window.SmartTroAPI.uploadRoomImage(cccdFrontFile) : Promise.resolve({ url: "" });
-        var pBack = cccdBackFile ? window.SmartTroAPI.uploadRoomImage(cccdBackFile) : Promise.resolve({ url: "" });
-        var pDoc = docFile ? window.SmartTroAPI.uploadRoomImage(docFile) : Promise.resolve({ url: "" });
+        var pFront = cccdFrontFile ? window.SmartTroAPI.uploadRoomImage(cccdFrontFile, "private") : Promise.resolve({ url: "" });
+        var pBack = cccdBackFile ? window.SmartTroAPI.uploadRoomImage(cccdBackFile, "private") : Promise.resolve({ url: "" });
+        var pDoc = docFile ? window.SmartTroAPI.uploadRoomImage(docFile, "private") : Promise.resolve({ url: "" });
 
         Promise.all([pFront, pBack, pDoc]).then(function (ups) {
           return window.SmartTroAPI.submitEkycRequest({

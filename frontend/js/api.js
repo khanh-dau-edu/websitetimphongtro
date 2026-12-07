@@ -103,6 +103,13 @@
 
   function resolveAsset(relPath) {
     if (!relPath) return getBasePath() + "images/s-2.jpg";
+    if (relPath.indexOf("/api/admin/private-files/") === 0) {
+      var token = (window.SmartTroAuth && window.SmartTroAuth.getToken) ? window.SmartTroAuth.getToken() : "";
+      if (token && relPath.indexOf("token=") === -1) {
+        return relPath + (relPath.indexOf("?") === -1 ? "?" : "&") + "token=" + encodeURIComponent(token);
+      }
+      return relPath;
+    }
     if (
       relPath.indexOf("http") === 0 ||
       relPath.indexOf("data:") === 0 ||
@@ -138,9 +145,9 @@
     var a =
       Math.sin(dLat / 2) * Math.sin(dLat / 2) +
       Math.cos(toRad(lat1)) *
-        Math.cos(toRad(lat2)) *
-        Math.sin(dLng / 2) *
-        Math.sin(dLng / 2);
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
     var c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
     return Math.round(R * c * 100) / 100;
   }
@@ -266,6 +273,9 @@
     return apiRequest("/rooms" + qs).catch(function () {
       return Promise.all([getUniversities(), getRoomsFallback(filters)]).then(
         function (res) {
+          if (!uniId || uniId === "ALL") {
+            return { university: null, rooms: res[1] };
+          }
           var selectedUni =
             res[0].find(function (u) { return u.id === uniId; }) || res[0][0];
           var maxR = Number(radiusKm) || 0;
@@ -358,10 +368,11 @@
     });
   }
 
-  function uploadRoomImage(fileObj) {
+  function uploadRoomImage(fileObj, scope) {
+    var uploadScope = scope === "private" ? "private" : "public";
     var fd = new FormData();
     fd.append("image", fileObj);
-    return apiRequest("/upload", {
+    return apiRequest("/upload?scope=" + encodeURIComponent(uploadScope), {
       method: "POST",
       body: fd
     });
@@ -520,7 +531,7 @@
   }
 
   function resetAdminDemoData() {
-    return apiRequest("/admin/reset-demo-public", {
+    return apiRequest("/admin/reset-demo", {
       method: "POST"
     }).then(function () {
       localStorage.removeItem(STORAGE_KEYS.FLAGGED_STATE);

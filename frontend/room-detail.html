@@ -130,7 +130,7 @@
           <!-- Nút Đặt lịch, Lưu so sánh, Báo cáo vi phạm -->
           <div class="card border-0 shadow-sm p-3 mb-4">
             <div class="d-flex flex-wrap" style="gap: 8px;">
-              <button type="button" class="btn btn-warning font-weight-bold flex-fill" data-toggle="modal" data-target="#bookingModal">
+              <button type="button" id="btnOpenBookingModal" class="btn btn-warning font-weight-bold flex-fill">
                 📅 Đặt lịch xem phòng
               </button>
               <button type="button" id="btnDetailCompare" class="btn btn-outline-primary font-weight-bold">
@@ -385,7 +385,7 @@
             fmt(sp.electricity) + '/kWh ' + (elecHigh ? "⚠️" : "") +
           '</td>' +
           '<td class="' + (waterHigh ? "text-danger" : "text-success") + '">' +
-            fmt(sp.water) + (isWaterMonthly ? '/tháng ' : '/m³ ') + (waterHigh ? "⚠️" : "") +
+            fmt(sp.water) + (isWaterMonthly ? '/tháng/người ' : '/m³ ') + (waterHigh ? "⚠️" : "") +
           '</td>' +
           '<td>' + (Number(sp.trash) === 0 ? '<span class="text-success">Miễn phí</span>' : fmt(sp.trash) + "/tháng") + '</td>' +
           '<td>' + (room.maxOccupants || 2) + ' người</td>';
@@ -426,9 +426,36 @@
           }).join("");
         }
 
+        // Kiểm tra đăng nhập trước khi mở Modal Đặt lịch xem phòng
+        var btnOpenBooking = document.getElementById("btnOpenBookingModal");
+        if (btnOpenBooking) {
+          btnOpenBooking.addEventListener("click", function () {
+            var user = window.SmartTroAuth ? window.SmartTroAuth.getCurrentUser() : null;
+            if (!user) {
+              if (window.showToast) window.showToast("Vui lòng đăng nhập để đặt lịch xem phòng!");
+              window.location.href =
+                "login.html?required=tenant&next=" + encodeURIComponent("room-detail.html?id=" + room.id);
+              return;
+            }
+            if (user.name && !document.getElementById("bookingName").value) {
+              document.getElementById("bookingName").value = user.name;
+            }
+            if (user.phone && !document.getElementById("bookingPhone").value) {
+              document.getElementById("bookingPhone").value = user.phone;
+            }
+            $("#bookingModal").modal("show");
+          });
+        }
+
         // Xử lý Đặt lịch xem phòng
         document.getElementById("bookingForm").addEventListener("submit", function (e) {
           e.preventDefault();
+          var user = window.SmartTroAuth ? window.SmartTroAuth.getCurrentUser() : null;
+          if (!user) {
+            window.location.href =
+              "login.html?required=tenant&next=" + encodeURIComponent("room-detail.html?id=" + room.id);
+            return;
+          }
           var bookingPayload = {
             roomId: room.id,
             roomTitle: room.title,
@@ -442,11 +469,17 @@
             $("#bookingModal").modal("hide");
             var banner = document.getElementById("bookingSuccessBanner");
             banner.style.display = "block";
+            var manageLink =
+              user.role === "landlord"
+                ? '<a href="landlord/manage.html" class="font-weight-bold text-primary ml-1">Quản lý lịch hẹn →</a>'
+                : '<a href="tenant/my-bookings.html" class="font-weight-bold text-primary ml-1">Quản lý lịch hẹn →</a>';
             banner.innerHTML =
               "✓ <strong>Đặt lịch thành công!</strong> Mã hẹn: <strong>" + saved.id +
               "</strong> vào lúc " + saved.time + " ngày " + saved.date + ". " +
-              '<a href="tenant/my-bookings.html" class="font-weight-bold text-primary ml-1">Quản lý lịch hẹn →</a>';
+              manageLink;
             if (window.showToast) window.showToast("Đã gửi lịch hẹn xem phòng #" + saved.id);
+          }).catch(function (err) {
+            if (window.showToast) window.showToast(err.message || "Vui lòng đăng nhập để đặt lịch xem phòng.");
           });
         });
 

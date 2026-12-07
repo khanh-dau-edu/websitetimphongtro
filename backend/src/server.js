@@ -8,6 +8,7 @@
  */
 const express = require("express");
 const cors = require("cors");
+const fs = require("fs");
 const path = require("path");
 const swaggerUi = require("swagger-ui-express");
 
@@ -54,8 +55,19 @@ function createApp() {
   });
 
   const uploadsDir = path.join(__dirname, "..", "uploads");
+  const uploadsPublicDir = path.join(uploadsDir, "public");
+  const privateStorageDir = path.join(__dirname, "..", "storage", "private");
   const frontendDir = path.join(__dirname, "..", "..", "frontend");
 
+  if (!fs.existsSync(uploadsPublicDir)) {
+    fs.mkdirSync(uploadsPublicDir, { recursive: true });
+  }
+  if (!fs.existsSync(privateStorageDir)) {
+    fs.mkdirSync(privateStorageDir, { recursive: true });
+  }
+
+  // Chỉ phục vụ tĩnh thư mục public (và ảnh phòng cũ ở /uploads); TUYỆT ĐỐI KHÔNG serve storage/private
+  app.use("/uploads/public", express.static(uploadsPublicDir));
   app.use("/uploads", express.static(uploadsDir));
   app.use("/api", apiRoutes);
   app.use(express.static(frontendDir));
